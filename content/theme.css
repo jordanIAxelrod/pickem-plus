@@ -460,4 +460,4 @@ html.ype-themed #ybar #ybar-l1-more-menu a { color: var(--ype-text) !important; 
 .ype-rem-pick.in { border-color: rgba(34, 197, 94, 0.6); }
 .ype-rem-pick.win { background: rgba(34, 197, 94, 0.18); border-color: rgba(34, 197, 94, 0.7); }
 .ype-rem-pick.lose { opacity: 0.45; text-decoration: line-through; }
-.ype-rem-pick.hidden { border-style: dashed; color: var(--ype-muted, #8a93a8) !important; }
+.ype-rem-pick.unknown { border-style: dashed; color: var(--ype-muted, #8a93a8) !important; }

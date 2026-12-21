@@ -56,7 +56,9 @@
       const picks = {};
       let fallbackLost = 0, fallbackWon = 0;
       for (const td of $$("td", tr)) {
-        if (td === nameCell) continue;
+        // Skip the team name and our own In play / Max cells (their chips
+        // would otherwise read as picks on the next refresh).
+        if (td === nameCell || td.classList.contains("ype-rem-col")) continue;
         const p = cellPick(td);
         if (!p.abbr) continue;
         if (p.conf) anyConf = true;
@@ -256,6 +258,7 @@
     const show = left.length > 0 && games.filter(isEarly).every(settled);
     table.classList.toggle("ype-has-rem", show);
     if (!show) {
+      restoreHeader(table);
       $$(".ype-rem-col", table).forEach((c) => c.remove());
       return;
     }
@@ -275,7 +278,8 @@
         .sort((x, y) => y.conf - x.conf);
       // Games with no pick showing (not made yet, or hidden by Yahoo until
       // kickoff) that can still be picked: count the largest unused values.
-      const unpicked = left.filter((g) => !m.picks[g.id] && g.state === "pre").length;
+      const open = left.filter((g) => !m.picks[g.id] && g.state === "pre");
+      const unpicked = open.length;
       let hidden = 0;
       if (unpicked) {
         if (confidence) {
@@ -288,7 +292,7 @@
       // the team's points).
       const counts = (p) => (p.what ? p.what === "win" && p.g.state === "pre" : true);
       const inPlay = live.filter(counts).reduce((t, p) => t + p.conf, 0) + hidden;
-      byRow.set(m.tr, { live, unpicked, hidden, inPlay, max: r.won + m.fallbackWon + inPlay });
+      byRow.set(m.tr, { live, open, unpicked, hidden, inPlay, max: r.won + m.fallbackWon + inPlay });
     }
 
     const chip = (p) =>
@@ -311,11 +315,7 @@
         const tag = isHead || tr.parentElement.tagName === "THEAD" ? "th" : "td";
         cells = [el(tag, { class: "ype-rem-col inplay" }), el(tag, { class: "ype-rem-col max" })];
         tr.append(...cells);
-        if (isHead) {
-          cells[0].textContent = "In play";
-          cells[1].textContent = "Max";
-          cells[1].title = "Most points this team can still finish with";
-        }
+        if (isHead) tr.classList.add("ype-rem-head");
       }
       const x = byRow.get(tr);
       if (!x) continue;
@@ -325,18 +325,69 @@
           "div",
           { class: "ype-rem-picks" },
           x.live.map(chip),
-          x.unpicked
-            ? el(
-                "span",
-                { class: "ype-rem-pick hidden", title: "No pick showing yet (not made, or hidden by Yahoo until kickoff). Counted at the largest unused value." },
-                confidence ? `? ${x.hidden}` : `? x${x.unpicked}`
-              )
-            : null,
-          !x.live.length && !x.unpicked ? el("span", { class: "ype-muted" }, "-") : null
+          x.open.map((g, k) =>
+            el(
+              "span",
+              {
+                class: "ype-rem-pick unknown",
+                title: `${g.away.abbr} @ ${g.home.abbr}: pick not showing yet (Yahoo hides it until kickoff). ${confidence ? "Counted at their largest unused value." : ""}`,
+              },
+              el("b", {}, `${g.away.abbr}/${g.home.abbr}`),
+              confidence ? el("span", {}, k === 0 && x.open.length > 1 ? `${x.hidden} total` : x.open.length > 1 ? "" : String(x.hidden)) : null
+            )
+          ),
+          !x.live.length && !x.open.length ? el("span", { class: "ype-muted" }, "-") : null
         )
       );
       cells[1].textContent = String(x.max);
     }
+    labelHeader(table, members);
+  }
+
+  // Put "Points / In play / Max" over the columns they belong to, matched by
+  // on-screen position: Yahoo's header row can have a different number of
+  // cells from the team rows, so appending labels can land a column off.
+  function restoreHeader(table) {
+    for (const c of $$("[data-ype-orig]", table)) {
+      c.textContent = c.dataset.ypeOrig;
+      delete c.dataset.ypeOrig;
+    }
+    for (const c of $$("th.ype-rem-col", table)) c.textContent = "";
+  }
+  function labelHeader(table, members) {
+    restoreHeader(table);
+    const head = $("tr.ype-rem-head", table);
+    const row = members.map((m) => m.tr).find((tr) => tr.querySelector(":scope > .ype-rem-col"));
+    if (!head || !row) return;
+    const inplay = row.querySelector(":scope > .ype-rem-col.inplay");
+    const targets = [
+      [inplay.previousElementSibling, "Points"],
+      [inplay, "In play"],
+      [row.querySelector(":scope > .ype-rem-col.max"), "Max"],
+    ];
+    const hcells = [...head.cells];
+    const over = (c) => {
+      const r = c.getBoundingClientRect();
+      const x = r.left + r.width / 2;
+      return hcells.find((h) => {
+        const hr = h.getBoundingClientRect();
+        return hr.width && x >= hr.left && x < hr.right;
+      });
+    };
+    const set = (h, text) => {
+      if (!h.classList.contains("ype-rem-col") && h.dataset.ypeOrig == null) h.dataset.ypeOrig = h.textContent;
+      h.textContent = text;
+    };
+    const used = new Set();
+    for (const [cell, text] of targets) {
+      const h = cell && over(cell);
+      if (!h || used.has(h)) continue;
+      used.add(h);
+      set(h, text);
+      if (text === "Max") h.title = "Most points this team can still finish with";
+    }
+    // Yahoo's own "Points" label, if it isn't over the points column.
+    for (const h of hcells) if (!used.has(h) && !h.classList.contains("ype-rem-col") && /^\s*points\s*$/i.test(h.textContent)) set(h, "");
   }
 
   // ---------------------------------------------------------------- main

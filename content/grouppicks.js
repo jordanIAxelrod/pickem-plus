@@ -10,7 +10,7 @@
   function findTable() {
     let best = null, bestRows = 0;
     for (const t of $$("table")) {
-      if (t.closest("#ype-scores, #ype-claude, #ype-whatif, #ype-remaining")) continue;
+      if (t.closest("#ype-scores, #ype-claude, #ype-whatif")) continue;
       const rows = memberRows(t);
       if (rows.length > bestRows) {
         best = t;
@@ -236,57 +236,51 @@
   }
 
   // ------------------------------------------------------ Points remaining
-  // Shown once the Sunday late window (4 PM ET) is reached: every game that
-  // kicks off earlier is final (or decided in the What-if). Lists each
-  // team's picks still in play, their confidence points, and the most each
-  // team can still finish with.
+  // "In play" and "Max" columns, shown once the Sunday late window (4 PM ET)
+  // is reached: every game that kicks off earlier is final (or decided in the
+  // What-if). In play lists each team's undecided picks with their confidence
+  // points; Max is the most the team can still finish with.
   const ET = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", hourCycle: "h23" });
   function isEarly(g) {
     const parts = Object.fromEntries(ET.formatToParts(new Date(g.date)).map((p) => [p.type, p.value]));
     return ["Thu", "Fri", "Sat"].includes(parts.weekday) || (parts.weekday === "Sun" && Number(parts.hour) < 16);
   }
 
-  function remainingCard(table, members, results, confidence, mine) {
-    let box = $("#ype-remaining");
+  function remainingColumns(table, members, results, confidence) {
+    $("#ype-remaining")?.remove(); // earlier versions showed a separate card
     const games = Y.week.games;
     const decided = (g) => g.state === "post" || !!state.forced[g.id];
     const left = games.filter((g) => !decided(g));
     const show = left.length > 0 && games.filter(isEarly).every(decided);
+    table.classList.toggle("ype-has-rem", show);
     if (!show) {
-      box?.remove();
+      $$(".ype-rem-col", table).forEach((c) => c.remove());
       return;
-    }
-    if (!box) {
-      box = el("section", { id: "ype-remaining" });
-      ($("#ype-whatif") || table).after(box);
     }
     const leftIds = new Set(left.map((g) => g.id));
     const allConf = confidence ? games.map((_, i) => i + 1) : null;
-    const rows = members
-      .filter((m) => Object.keys(m.picks).length)
-      .map((m) => {
-        const r = results.get(m.id);
-        const live = Object.entries(m.picks)
-          .filter(([gid]) => leftIds.has(gid))
-          .map(([gid, pk]) => ({ abbr: pk.abbr, conf: confidence ? pk.conf : 1, g: games.find((g) => g.id === gid) }))
-          .sort((a, b) => b.conf - a.conf);
-        // Undecided games with no pick showing (not made yet, or hidden by
-        // Yahoo until kickoff): count the largest unused values.
-        const unpicked = left.filter((g) => !m.picks[g.id]).length;
-        let hidden = 0;
-        if (unpicked) {
-          if (confidence) {
-            const used = new Set(Object.values(m.picks).map((p) => p.conf));
-            hidden = allConf.filter((v) => !used.has(v)).sort((a, b) => b - a).slice(0, unpicked).reduce((t, v) => t + v, 0);
-          } else hidden = unpicked;
-        }
-        const inPlay = live.reduce((t, p) => t + p.conf, 0);
-        const won = r.won + m.fallbackWon;
-        return { m, won, live, inPlay, hidden, unpicked, max: won + inPlay + hidden };
-      })
-      .sort((a, b) => b.max - a.max || b.won - a.won);
+    const byRow = new Map();
+    for (const m of members) {
+      if (!Object.keys(m.picks).length) continue;
+      const r = results.get(m.id);
+      const live = Object.entries(m.picks)
+        .filter(([gid]) => leftIds.has(gid))
+        .map(([gid, pk]) => ({ abbr: pk.abbr, conf: confidence ? pk.conf : 1, g: games.find((g) => g.id === gid) }))
+        .sort((x, y) => y.conf - x.conf);
+      // Undecided games with no pick showing (not made yet, or hidden by
+      // Yahoo until kickoff): count the largest unused values.
+      const unpicked = left.filter((g) => !m.picks[g.id]).length;
+      let hidden = 0;
+      if (unpicked) {
+        if (confidence) {
+          const used = new Set(Object.values(m.picks).map((p) => p.conf));
+          hidden = allConf.filter((v) => !used.has(v)).sort((x, y) => y - x).slice(0, unpicked).reduce((t, v) => t + v, 0);
+        } else hidden = unpicked;
+      }
+      const inPlay = live.reduce((t, p) => t + p.conf, 0) + hidden;
+      byRow.set(m.tr, { live, unpicked, hidden, inPlay, max: r.won + m.fallbackWon + inPlay });
+    }
 
-    const name = (m) => $$("a", m.nameCell).find(memberHref)?.textContent.trim() || "Team";
     const chip = (p) =>
       el(
         "span",
@@ -294,47 +288,42 @@
         el("b", {}, p.abbr),
         confidence ? el("span", {}, String(p.conf)) : null
       );
-    Y.fill(
-      box,
-      el(
-        "div",
-        { class: "ype-rem-head" },
-        el("strong", {}, "Points still in play"),
-        el("span", { class: "ype-muted" }, `${left.length} game${left.length > 1 ? "s" : ""} left`)
-      ),
-      el(
-        "table",
-        { class: "ype-rem-table" },
-        el("thead", {}, el("tr", {}, el("th", {}, "Team"), el("th", {}, "Points"), el("th", {}, "Still in play"), el("th", { class: "num" }, "In play"), el("th", { class: "num" }, "Max"))),
+    // Two cells at the end of every row: header cells on the "Points"
+    // header row, data on member rows, blanks elsewhere so columns line up.
+    for (const tr of $$("tr", table)) {
+      let cells = $$(":scope > .ype-rem-col", tr);
+      if (cells.length !== 2) {
+        cells.forEach((c) => c.remove());
+        const isHead = !byRow.has(tr) && !members.some((m) => m.tr === tr) && /points/i.test(tr.lastElementChild?.textContent || "");
+        const tag = isHead || tr.parentElement.tagName === "THEAD" ? "th" : "td";
+        cells = [el(tag, { class: "ype-rem-col inplay" }), el(tag, { class: "ype-rem-col max" })];
+        tr.append(...cells);
+        if (isHead) {
+          cells[0].textContent = "In play";
+          cells[1].textContent = "Max";
+          cells[1].title = "Most points this team can still finish with";
+        }
+      }
+      const x = byRow.get(tr);
+      if (!x) continue;
+      Y.fill(
+        cells[0],
         el(
-          "tbody",
-          {},
-          rows.map((x) =>
-            el(
-              "tr",
-              { class: x.m.id === mine ? "me" : "" },
-              el("td", { class: "nm" }, name(x.m)),
-              el("td", { class: "num" }, String(x.won)),
-              el(
-                "td",
-                { class: "picks" },
-                x.live.map(chip),
-                x.unpicked
-                  ? el(
-                      "span",
-                      { class: "ype-rem-pick hidden", title: "No pick showing yet (not made, or hidden until kickoff). Counted at the largest unused value." },
-                      `${x.unpicked} not shown${confidence ? ` · up to ${x.hidden}` : ""}`
-                    )
-                  : null,
-                !x.live.length && !x.unpicked ? el("span", { class: "ype-muted" }, "none") : null
-              ),
-              el("td", { class: "num" }, String(x.inPlay + x.hidden)),
-              el("td", { class: "num max" }, String(x.max))
-            )
-          )
+          "div",
+          { class: "ype-rem-picks" },
+          x.live.map(chip),
+          x.unpicked
+            ? el(
+                "span",
+                { class: "ype-rem-pick hidden", title: "No pick showing yet (not made, or hidden by Yahoo until kickoff). Counted at the largest unused value." },
+                confidence ? `? ${x.hidden}` : `? x${x.unpicked}`
+              )
+            : null,
+          !x.live.length && !x.unpicked ? el("span", { class: "ype-muted" }, "-") : null
         )
-      )
-    );
+      );
+      cells[1].textContent = String(x.max);
+    }
   }
 
   // ---------------------------------------------------------------- main
@@ -353,7 +342,7 @@
     tintCells(members);
     badges(members, results, mine);
     bestMoveCard(members, results, mine);
-    remainingCard(table, members, results, confidence, mine);
+    remainingColumns(table, members, results, confidence);
 
     if (!$("#ype-group-tools")) {
       table.before(

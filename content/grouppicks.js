@@ -249,9 +249,11 @@
   function remainingColumns(table, members, results, confidence) {
     $("#ype-remaining")?.remove(); // earlier versions showed a separate card
     const games = Y.week.games;
-    const decided = (g) => g.state === "post" || !!state.forced[g.id];
-    const left = games.filter((g) => !decided(g));
-    const show = left.length > 0 && games.filter(isEarly).every(decided);
+    // Every game that isn't final is listed, What-if games included (their
+    // picks are marked as winning or losing).
+    const settled = (g) => g.state === "post" || !!state.forced[g.id];
+    const left = games.filter((g) => g.state !== "post");
+    const show = left.length > 0 && games.filter(isEarly).every(settled);
     table.classList.toggle("ype-has-rem", show);
     if (!show) {
       $$(".ype-rem-col", table).forEach((c) => c.remove());
@@ -265,11 +267,15 @@
       const r = results.get(m.id);
       const live = Object.entries(m.picks)
         .filter(([gid]) => leftIds.has(gid))
-        .map(([gid, pk]) => ({ abbr: pk.abbr, conf: confidence ? pk.conf : 1, g: games.find((g) => g.id === gid) }))
+        .map(([gid, pk]) => {
+          const g = games.find((x) => x.id === gid);
+          const f = state.forced[gid];
+          return { abbr: pk.abbr, conf: confidence ? pk.conf : 1, g, what: f ? (f === pk.side ? "win" : "lose") : "" };
+        })
         .sort((x, y) => y.conf - x.conf);
-      // Undecided games with no pick showing (not made yet, or hidden by
-      // Yahoo until kickoff): count the largest unused values.
-      const unpicked = left.filter((g) => !m.picks[g.id]).length;
+      // Games with no pick showing (not made yet, or hidden by Yahoo until
+      // kickoff) that can still be picked: count the largest unused values.
+      const unpicked = left.filter((g) => !m.picks[g.id] && g.state === "pre").length;
       let hidden = 0;
       if (unpicked) {
         if (confidence) {
@@ -277,14 +283,21 @@
           hidden = allConf.filter((v) => !used.has(v)).sort((x, y) => y - x).slice(0, unpicked).reduce((t, v) => t + v, 0);
         } else hidden = unpicked;
       }
-      const inPlay = live.reduce((t, p) => t + p.conf, 0) + hidden;
+      // Points still to come: open picks, plus What-if winners on games that
+      // haven't started (What-if results on games underway are already in
+      // the team's points).
+      const counts = (p) => (p.what ? p.what === "win" && p.g.state === "pre" : true);
+      const inPlay = live.filter(counts).reduce((t, p) => t + p.conf, 0) + hidden;
       byRow.set(m.tr, { live, unpicked, hidden, inPlay, max: r.won + m.fallbackWon + inPlay });
     }
 
     const chip = (p) =>
       el(
         "span",
-        { class: `ype-rem-pick ${p.g.state}`, title: `${p.g.away.abbr} @ ${p.g.home.abbr}${p.g.state === "in" ? " (in progress)" : ""}` },
+        {
+          class: `ype-rem-pick ${p.g.state} ${p.what}`,
+          title: `${p.g.away.abbr} @ ${p.g.home.abbr}${p.g.state === "in" ? " (in progress)" : ""}${p.what ? ` (What-if: ${p.what === "win" ? "wins" : "loses"})` : ""}`,
+        },
         el("b", {}, p.abbr),
         confidence ? el("span", {}, String(p.conf)) : null
       );

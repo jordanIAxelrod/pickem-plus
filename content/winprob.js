@@ -65,7 +65,12 @@
     const decided = {}; // gameId -> "home" | "away" | "tie"
     const open = []; // undecided games: { id, p, switchable }
     for (const g of games) {
-      if (forced[g.id]) decided[g.id] = forced[g.id];
+      // A What-if winner on a game that hasn't kicked off: picks there are
+      // still open (and rivals' may be hidden), and nobody picking knows the
+      // result. So choices are made on the real odds, and only the scoring
+      // uses the What-if winner (`fixed`).
+      if (forced[g.id] && g.state === "pre") open.push({ id: g.id, p: Y.homeWinProb(g), switchable: true, fixed: forced[g.id] === "home" ? 1 : 0 });
+      else if (forced[g.id]) decided[g.id] = forced[g.id];
       else if (g.state === "post") decided[g.id] = g.home.score > g.away.score ? "home" : g.home.score < g.away.score ? "away" : "tie";
       else open.push({ id: g.id, p: Y.homeWinProb(g), switchable: g.state === "pre" });
     }
@@ -96,6 +101,10 @@
     const outcome = new Uint8Array(S * O);
     const rand = rng(1337 + Y.page.week);
     for (let s = 0; s < S; s++) for (let j = 0; j < O; j++) outcome[s * O + j] = rand() < open[j].p ? 1 : 0;
+    // Outcomes for scoring: the same samples with What-if winners applied.
+    const hasFixed = open.some((o) => o.fixed != null);
+    const evalOutcome = hasFixed ? outcome.slice() : outcome;
+    if (hasFixed) for (let j = 0; j < O; j++) if (open[j].fixed != null) for (let s = 0; s < S; s++) evalOutcome[s * O + j] = open[j].fixed;
 
     // Per-member pick vectors on open games: side (1 home / 0 away / -1 none) and conf.
     const N = members.length;
@@ -111,13 +120,13 @@
     };
     const current = members.map(mk);
 
-    const scoresFor = (vec, i) => {
+    const scoresFor = (vec, i, oc = outcome) => {
       const out = new Float64Array(S);
       for (let s = 0; s < S; s++) {
         let v = base[i].won;
         for (let j = 0; j < O; j++) {
           const p = vec[j];
-          if (p.side >= 0 && outcome[s * O + j] === p.side) v += p.conf;
+          if (p.side >= 0 && oc[s * O + j] === p.side) v += p.conf;
         }
         out[s] = v;
       }
@@ -147,8 +156,12 @@
       return w / S;
     };
 
-    const board = current.map(scoresFor); // everyone's picks as they stand
-    const asPicked = shares(board);
+    // Everyone's picks as they stand: `board` on the real odds (for choosing
+    // moves) and `boardEval` with What-if winners applied (for scoring).
+    const board = current.map((v, i) => scoresFor(v, i));
+    const evalScores = (vec, i) => (hasFixed ? scoresFor(vec, i, evalOutcome) : scoresFor(vec, i));
+    const boardEval = hasFixed ? current.map(evalScores) : board;
+    const asPicked = shares(boardEval);
 
     // Rivals' best score in each sample, ignoring member i.
     const rivalsOf = (i, scores) => {
@@ -235,33 +248,60 @@
     // The mixes settle on how a smart league would play; toWin is each
     // member's share of wins under them, so the numbers add up to 100%.
     // (Chaining single best responses instead can loop forever.)
-    let bestVsBoard = asPicked, toWin = asPicked, myMove = null, keepWin = asPicked;
+    let bestVsBoard = asPicked, toWin = asPicked, myMove = null, keepWin = asPicked, moveWin = asPicked;
     if (switchIdx.length) {
       const pickRand = rng(7919 + Y.page.week);
+      // Each member's past moves: score vectors on the real odds, and the
+      // pick vectors behind them (re-scored with What-if winners at the end).
+      const histSc = board.map((sc) => [sc]);
+      const histVec = current.map((v) => [v]);
       // Rival score vectors where, in each sample, every member plays one of
-      // their past moves at random.
-      const sampleMix = (hist) =>
-        hist.map((h) => {
-          if (h.length === 1) return h[0];
-          const out = new Float64Array(S);
-          for (let s = 0; s < S; s++) out[s] = h[(pickRand() * h.length) | 0][s];
-          return out;
+      // their past moves at random. With `evalHist`, the same random choices
+      // are also applied to the What-if scores.
+      const sampleMix = (hist, evalHist) => {
+        const real = [], ev = [];
+        hist.forEach((h, k) => {
+          if (h.length === 1) {
+            real.push(h[0]);
+            if (evalHist) ev.push(evalHist[k][0]);
+            return;
+          }
+          const a = new Float64Array(S), b = evalHist ? new Float64Array(S) : null;
+          for (let s = 0; s < S; s++) {
+            const x = (pickRand() * h.length) | 0;
+            a[s] = h[x][s];
+            if (b) b[s] = evalHist[k][x][s];
+          }
+          real.push(a);
+          if (b) ev.push(b);
         });
-      const hist = board.map((sc) => [sc]);
+        return evalHist ? [real, ev] : real;
+      };
       const ROUNDS = 12;
       for (let t = 0; t < ROUNDS; t++) {
-        const rivals = sampleMix(hist);
+        const rivals = sampleMix(histSc);
         const moves = members.map((_, i) => bestResponse(i, rivals));
-        if (t === 0) bestVsBoard = moves.map((r) => r.win);
+        if (t === 0) bestVsBoard = moves.map((r, i) => winVs(evalScores(r.vec, i), ...rivalsOf(i, boardEval)));
         // The first entry is the raw board (unused points unplaced): drop it
         // once real moves exist.
-        moves.forEach((r, i) => (hist[i].length === 1 && t === 0 ? (hist[i] = [r.sc]) : hist[i].push(r.sc)));
+        moves.forEach((r, i) => {
+          if (t === 0) {
+            histSc[i] = [r.sc];
+            histVec[i] = [r.vec];
+          } else {
+            histSc[i].push(r.sc);
+            histVec[i].push(r.vec);
+          }
+        });
       }
-      const mix = sampleMix(hist);
-      toWin = shares(mix);
-      // Each member's single best move against how rivals are likely to play.
+      const histEval = hasFixed ? histVec.map((vs, i) => vs.map((v) => evalScores(v, i))) : histSc;
+      const [mix, mixEval] = sampleMix(histSc, histEval);
+      toWin = shares(mixEval);
+      // Each member's single best move against how rivals are likely to
+      // play, chosen on the real odds and scored with What-if winners.
       myMove = members.map((_, i) => bestResponse(i, mix));
-      keepWin = members.map((_, i) => winVs(board[i], ...rivalsOf(i, mix)));
+      moveWin = myMove.map((r, i) => winVs(evalScores(r.vec, i), ...rivalsOf(i, mixEval)));
+      keepWin = members.map((_, i) => winVs(boardEval[i], ...rivalsOf(i, mixEval)));
     }
 
     return members.map((m, i) => {
@@ -275,7 +315,7 @@
         toWin: toWin[i],
         // Against how rivals are likely to play: keeping your picks vs. your best move.
         keepWin: keepWin[i],
-        moveWin: myMove ? myMove[i].win : asPicked[i],
+        moveWin: moveWin[i],
         switches: switchIdx
           .filter((j) => vec[j].side !== current[i][j].side && vec[j].side >= 0)
           .map((j) => ({ gameId: open[j].id, side: vec[j].side === 1 ? "home" : "away", conf: vec[j].conf, had: current[i][j].had })),

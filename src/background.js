@@ -244,6 +244,20 @@ async function runClaudePicks(port, req) {
 
   send({ type: "progress", text: "Claude is researching the slate…" });
   let final;
+  // Search results from every turn (a long run pauses and continues, and the
+  // last turn alone doesn't hold the earlier searches).
+  const sources = [];
+  const seen = new Set();
+  const collectSources = (content) => {
+    for (const b of content) {
+      if (b.type !== "web_search_tool_result" || !Array.isArray(b.content)) continue;
+      for (const r of b.content) {
+        if (!r.url || seen.has(r.url)) continue;
+        seen.add(r.url);
+        sources.push({ title: r.title, url: r.url });
+      }
+    }
+  };
   for (let turn = 0; turn < 6; turn++) {
     const stream = client.beta.messages.stream(params);
     stream.on("streamEvent", (ev) => {
@@ -257,6 +271,7 @@ async function runClaudePicks(port, req) {
       }
     });
     final = await stream.finalMessage();
+    collectSources(final.content);
     if (final.stop_reason === "pause_turn") {
       messages.push({ role: "assistant", content: final.content });
       continue;
@@ -278,12 +293,6 @@ async function runClaudePicks(port, req) {
   if (!out || !Array.isArray(out.picks)) {
     send({ type: "error", message: "Claude returned picks in an unexpected format." });
     return;
-  }
-  const sources = [];
-  for (const b of final.content) {
-    if (b.type === "web_search_tool_result" && Array.isArray(b.content)) {
-      for (const r of b.content) if (r.url) sources.push({ title: r.title, url: r.url });
-    }
   }
   send({ type: "done", result: out, sources: sources.slice(0, 12), usage: final.usage });
 }

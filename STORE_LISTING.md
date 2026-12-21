@@ -57,5 +57,5 @@ Not affiliated with Yahoo, ESPN or the NFL.
 
 ## Upload
 1. `npm install && npm run package`
-2. Upload `release/pickem-plus-v1.0.0.zip` in the dashboard.
+2. Upload `release/pickem-plus-v1.0.1.zip` in the dashboard.
 3. Bump `version` in manifest.json (and package.json) for every new upload.

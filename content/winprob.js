@@ -58,7 +58,7 @@
    * games:   ESPN games for the week
    * forced:  { [gameId]: "home"|"away" }  (scenario winners)
    * confidence: true if picks carry confidence points
-   * Returns per-member { won, lost, asPicked, toWin, bestPicks, alive }.
+   * Returns per-member { won, lost, asPicked, bestVsBoard, toWin, switches }.
    */
   Y.simulateWeek = ({ members, games, forced = {}, confidence, sims = 4000 }) => {
     const gameIds = games.map((g) => g.id);
@@ -104,7 +104,9 @@
       return open.map((o) => {
         const pk = m.picks[o.id];
         if (pk) return { side: pk.side === "home" ? 1 : 0, conf: pk.conf, had: true };
-        return { side: -1, conf: confidence ? free.shift() || 1 : 1, had: false };
+        // Unused confidence values only help on games that can still be picked.
+        if (!o.switchable) return { side: -1, conf: 0, had: false };
+        return { side: -1, conf: confidence ? free.shift() ?? 0 : 1, had: false };
       });
     };
     const current = members.map(mk);
@@ -145,65 +147,139 @@
       return w / S;
     };
 
-    let vecs = current.map((v) => v.map((p) => ({ ...p })));
-    let scores = vecs.map(scoresFor);
-    const asPicked = shares(scores);
+    const board = current.map(scoresFor); // everyone's picks as they stand
+    const asPicked = shares(board);
 
-    // Best response: each member flips switchable games while it helps.
+    // Rivals' best score in each sample, ignoring member i.
+    const rivalsOf = (i, scores) => {
+      const max = new Float64Array(S), cnt = new Uint16Array(S);
+      for (let s = 0; s < S; s++) {
+        let m = -1, c = 0;
+        for (let k = 0; k < N; k++) {
+          if (k === i) continue;
+          const v = scores[k][s];
+          if (v > m) { m = v; c = 1; } else if (v === m) c++;
+        }
+        max[s] = m;
+        cnt[s] = c;
+      }
+      return [max, cnt];
+    };
+
+    // Score vector after moving pick p on game j to `side`.
+    const flip = (sc, j, p, side) => {
+      const t = new Float64Array(sc);
+      if (!p.conf) return t;
+      for (let s = 0; s < S; s++) {
+        const hit = outcome[s * O + j];
+        if (p.side >= 0 && hit === p.side) t[s] -= p.conf;
+        if (hit === side) t[s] += p.conf;
+      }
+      return t;
+    };
+
+    // Member i's best picks on games that haven't kicked off, against rivals'
+    // score vectors held fixed. Tries single switches, then pairs of switches
+    // (two picks that only pay off together) when there are few enough.
     const switchIdx = open.map((o, j) => (o.switchable ? j : -1)).filter((j) => j >= 0);
-    if (switchIdx.length) {
-      for (let round = 0; round < 2; round++) {
-        for (let i = 0; i < N; i++) {
-          const othersMax = new Float64Array(S), othersCnt = new Uint16Array(S);
-          for (let s = 0; s < S; s++) {
-            let max = -1, cnt = 0;
-            for (let k = 0; k < N; k++) {
-              if (k === i) continue;
-              const v = scores[k][s];
-              if (v > max) { max = v; cnt = 1; } else if (v === max) cnt++;
-            }
-            othersMax[s] = max;
-            othersCnt[s] = cnt;
-          }
-          let best = winVs(scores[i], othersMax, othersCnt);
-          for (let pass = 0; pass < 3; pass++) {
-            let improved = false;
-            for (const j of switchIdx) {
-              const p = vecs[i][j];
-              for (const side of [1, 0]) {
-                if (p.side === side) continue;
-                const trial = new Float64Array(scores[i]);
-                for (let s = 0; s < S; s++) {
-                  const hit = outcome[s * O + j];
-                  if (p.side >= 0 && hit === p.side) trial[s] -= p.conf;
-                  if (hit === side) trial[s] += p.conf;
-                }
-                const w = winVs(trial, othersMax, othersCnt);
-                if (w > best + 1e-9) {
-                  best = w;
-                  p.side = side;
-                  scores[i] = trial;
-                  improved = true;
-                }
+    const bestResponse = (i, rivals) => {
+      const vec = current[i].map((p) => ({ ...p }));
+      let sc = board[i];
+      const [rmax, rcnt] = rivalsOf(i, rivals);
+      // Ranked by win chance, then by average margin over the best rival, so
+      // a member who is behind everywhere (or has no picks yet) still moves
+      // toward the picks that get them closest instead of getting stuck.
+      const margin = (t) => {
+        let m = 0;
+        for (let s = 0; s < S; s++) m += t[s] - rmax[s];
+        return m / S;
+      };
+      const better = (w, m) => w > best + 1e-9 || (w > best - 1e-9 && m > bestM + 1e-9);
+      let best = winVs(sc, rmax, rcnt), bestM = margin(sc);
+      const moves = [];
+      for (const j of switchIdx) if (vec[j].conf) for (const side of [1, 0]) moves.push([j, side]);
+      for (let pass = 0; pass < 6; pass++) {
+        let improved = false;
+        for (const [j, side] of moves) {
+          if (vec[j].side === side) continue;
+          const t = flip(sc, j, vec[j], side);
+          const w = winVs(t, rmax, rcnt), m = margin(t);
+          if (better(w, m)) { best = w; bestM = m; sc = t; vec[j].side = side; improved = true; }
+        }
+        if (!improved && moves.length <= 16) {
+          for (let a = 0; a < moves.length && !improved; a++) {
+            const [ja, sa] = moves[a];
+            if (vec[ja].side === sa) continue;
+            const ta = flip(sc, ja, vec[ja], sa);
+            for (let b = a + 1; b < moves.length; b++) {
+              const [jb, sb] = moves[b];
+              if (jb === ja || vec[jb].side === sb) continue;
+              const t = flip(ta, jb, vec[jb], sb);
+              const w = winVs(t, rmax, rcnt), m = margin(t);
+              // Pairs only count when they raise the win chance itself.
+              if (w > best + 1e-9) {
+                best = w; bestM = m; sc = t; vec[ja].side = sa; vec[jb].side = sb; improved = true;
+                break;
               }
             }
-            if (!improved) break;
           }
         }
+        if (!improved) break;
       }
-    }
-    const toWin = shares(scores);
+      return { vec, sc, win: best };
+    };
 
-    return members.map((m, i) => ({
-      id: m.id,
-      won: base[i].won,
-      lost: base[i].lost,
-      asPicked: asPicked[i],
-      toWin: toWin[i],
-      alive: toWin[i] > 0 || asPicked[i] > 0,
-      switches: switchIdx
-        .filter((j) => vecs[i][j].side !== current[i][j].side && vecs[i][j].side >= 0)
-        .map((j) => ({ gameId: open[j].id, side: vecs[i][j].side === 1 ? "home" : "away", conf: vecs[i][j].conf, had: current[i][j].had })),
-    }));
+    // "Playing to win": nobody knows which way rivals will switch, so this is
+    // a repeated game (fictitious play). Each round, every member makes their
+    // best move against the mix of moves rivals have made in earlier rounds.
+    // The mixes settle on how a smart league would play; toWin is each
+    // member's share of wins under them, so the numbers add up to 100%.
+    // (Chaining single best responses instead can loop forever.)
+    let bestVsBoard = asPicked, toWin = asPicked, myMove = null, keepWin = asPicked;
+    if (switchIdx.length) {
+      const pickRand = rng(7919 + Y.page.week);
+      // Rival score vectors where, in each sample, every member plays one of
+      // their past moves at random.
+      const sampleMix = (hist) =>
+        hist.map((h) => {
+          if (h.length === 1) return h[0];
+          const out = new Float64Array(S);
+          for (let s = 0; s < S; s++) out[s] = h[(pickRand() * h.length) | 0][s];
+          return out;
+        });
+      const hist = board.map((sc) => [sc]);
+      const ROUNDS = 12;
+      for (let t = 0; t < ROUNDS; t++) {
+        const rivals = sampleMix(hist);
+        const moves = members.map((_, i) => bestResponse(i, rivals));
+        if (t === 0) bestVsBoard = moves.map((r) => r.win);
+        // The first entry is the raw board (unused points unplaced): drop it
+        // once real moves exist.
+        moves.forEach((r, i) => (hist[i].length === 1 && t === 0 ? (hist[i] = [r.sc]) : hist[i].push(r.sc)));
+      }
+      const mix = sampleMix(hist);
+      toWin = shares(mix);
+      // Each member's single best move against how rivals are likely to play.
+      myMove = members.map((_, i) => bestResponse(i, mix));
+      keepWin = members.map((_, i) => winVs(board[i], ...rivalsOf(i, mix)));
+    }
+
+    return members.map((m, i) => {
+      const vec = myMove ? myMove[i].vec : current[i];
+      return {
+        id: m.id,
+        won: base[i].won,
+        lost: base[i].lost,
+        asPicked: asPicked[i],
+        bestVsBoard: bestVsBoard[i],
+        toWin: toWin[i],
+        // Against how rivals are likely to play: keeping your picks vs. your best move.
+        keepWin: keepWin[i],
+        moveWin: myMove ? myMove[i].win : asPicked[i],
+        switches: switchIdx
+          .filter((j) => vec[j].side !== current[i][j].side && vec[j].side >= 0)
+          .map((j) => ({ gameId: open[j].id, side: vec[j].side === 1 ? "home" : "away", conf: vec[j].conf, had: current[i][j].had })),
+      };
+    });
   };
 })(window.YPE);

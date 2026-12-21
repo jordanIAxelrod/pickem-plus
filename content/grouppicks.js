@@ -10,7 +10,7 @@
   function findTable() {
     let best = null, bestRows = 0;
     for (const t of $$("table")) {
-      if (t.closest("#ype-scores, #ype-claude, #ype-whatif")) continue;
+      if (t.closest("#ype-scores, #ype-claude, #ype-whatif, #ype-remaining")) continue;
       const rows = memberRows(t);
       if (rows.length > bestRows) {
         best = t;
@@ -103,7 +103,11 @@
         m.nameCell.append(badge);
       }
       const hasPicks = Object.keys(m.picks).length > 0;
-      const out = r.toWin === 0 && r.asPicked === 0;
+      // Out only if no line of play wins: as picked, against the board, or
+      // against how rivals are likely to play.
+      const out = r.asPicked === 0 && r.bestVsBoard === 0 && r.toWin === 0 && r.moveWin === 0;
+      // Can still win, but only if rivals don't play it right.
+      const needsHelp = !out && r.toWin === 0;
       Y.fill(
         badge,
         el("span", { class: "ype-rank" }),
@@ -111,10 +115,14 @@
         el(
           "span",
           {
-            class: `w${out ? " out" : ""}`,
-            title: `Chance to win the week\nAs picked now: ${pct(r.asPicked)}\nPlaying to win (switching games that haven't started): ${pct(r.toWin)}`,
+            class: `w${out || needsHelp ? " out" : ""}`,
+            title:
+              `Chance to win the week\n` +
+              `If everyone plays to win: ${pct(r.toWin)}\n` +
+              `If nobody changes picks: ${pct(r.asPicked)}\n` +
+              `"Playing to win" means switching picks on games that haven't started, or using unused points, whenever that raises your chance.`,
           },
-          out ? "eliminated" : `Win ${pct(r.toWin)}`
+          out ? "eliminated" : needsHelp ? "needs help" : `Win ${pct(r.toWin)}`
         )
       );
       m.tr.classList.toggle("ype-me", m.id === mine);
@@ -128,11 +136,14 @@
     const r = me && results.get(me.id);
     if (!r) return Y.fill(box);
     const games = Object.fromEntries(Y.week.games.map((g) => [g.id, g]));
-    const lines = r.switches.map((s) => {
+    // Only suggest a move that actually raises your chance.
+    const helps = r.moveWin > r.keepWin + 0.005;
+    const lines = (helps ? r.switches : []).map((s) => {
       const g = games[s.gameId];
       const team = s.side === "home" ? g.home : g.away;
       const other = s.side === "home" ? g.away : g.home;
-      return s.had ? `Switch to ${team.abbr} over ${other.abbr}${s.conf > 1 ? ` (${s.conf} pts)` : ""}` : `Pick ${team.abbr} over ${other.abbr}`;
+      const pts = s.conf > 1 ? ` (${s.conf} pts)` : "";
+      return s.had ? `Switch to ${team.abbr} over ${other.abbr}${pts}` : `Pick ${team.abbr} over ${other.abbr}${pts}`;
     });
     Y.fill(
       box,
@@ -141,8 +152,22 @@
       el("div", { class: "ype-muted" }, "if everyone plays to win"),
       el("div", { class: "ype-muted" }, `${pct(r.asPicked)} if nobody changes picks`),
       lines.length
-        ? el("div", { class: "moves" }, el("div", { class: "t" }, "Best move"), lines.map((l) => el("div", { class: "mv" }, l)))
-        : el("div", { class: "ype-muted moves" }, r.toWin === 0 ? "No path to first this week." : "Your current picks are already your best shot.")
+        ? el(
+            "div",
+            { class: "moves" },
+            el("div", { class: "t" }, "Best move"),
+            lines.map((l) => el("div", { class: "mv" }, l)),
+            el("div", { class: "ype-muted" }, `${pct(r.keepWin)} → ${pct(r.moveWin)} against how rivals are likely to play`)
+          )
+        : el(
+            "div",
+            { class: "ype-muted moves" },
+            r.asPicked === 0 && r.bestVsBoard === 0 && r.toWin === 0 && r.moveWin === 0
+              ? "No path to first this week."
+              : r.toWin === 0
+                ? "Your best shot is to keep your picks and hope rivals don't play it right."
+                : "Your current picks are already your best shot."
+          )
     );
   }
 
@@ -210,6 +235,108 @@
     box.classList.toggle("scenario", anyForced);
   }
 
+  // ------------------------------------------------------ Points remaining
+  // Shown once the Sunday late window (4 PM ET) is reached: every game that
+  // kicks off earlier is final (or decided in the What-if). Lists each
+  // team's picks still in play, their confidence points, and the most each
+  // team can still finish with.
+  const ET = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", hourCycle: "h23" });
+  function isEarly(g) {
+    const parts = Object.fromEntries(ET.formatToParts(new Date(g.date)).map((p) => [p.type, p.value]));
+    return ["Thu", "Fri", "Sat"].includes(parts.weekday) || (parts.weekday === "Sun" && Number(parts.hour) < 16);
+  }
+
+  function remainingCard(table, members, results, confidence, mine) {
+    let box = $("#ype-remaining");
+    const games = Y.week.games;
+    const decided = (g) => g.state === "post" || !!state.forced[g.id];
+    const left = games.filter((g) => !decided(g));
+    const show = left.length > 0 && games.filter(isEarly).every(decided);
+    if (!show) {
+      box?.remove();
+      return;
+    }
+    if (!box) {
+      box = el("section", { id: "ype-remaining" });
+      ($("#ype-whatif") || table).after(box);
+    }
+    const leftIds = new Set(left.map((g) => g.id));
+    const allConf = confidence ? games.map((_, i) => i + 1) : null;
+    const rows = members
+      .filter((m) => Object.keys(m.picks).length)
+      .map((m) => {
+        const r = results.get(m.id);
+        const live = Object.entries(m.picks)
+          .filter(([gid]) => leftIds.has(gid))
+          .map(([gid, pk]) => ({ abbr: pk.abbr, conf: confidence ? pk.conf : 1, g: games.find((g) => g.id === gid) }))
+          .sort((a, b) => b.conf - a.conf);
+        // Undecided games with no pick showing (not made yet, or hidden by
+        // Yahoo until kickoff): count the largest unused values.
+        const unpicked = left.filter((g) => !m.picks[g.id]).length;
+        let hidden = 0;
+        if (unpicked) {
+          if (confidence) {
+            const used = new Set(Object.values(m.picks).map((p) => p.conf));
+            hidden = allConf.filter((v) => !used.has(v)).sort((a, b) => b - a).slice(0, unpicked).reduce((t, v) => t + v, 0);
+          } else hidden = unpicked;
+        }
+        const inPlay = live.reduce((t, p) => t + p.conf, 0);
+        const won = r.won + m.fallbackWon;
+        return { m, won, live, inPlay, hidden, unpicked, max: won + inPlay + hidden };
+      })
+      .sort((a, b) => b.max - a.max || b.won - a.won);
+
+    const name = (m) => $$("a", m.nameCell).find(memberHref)?.textContent.trim() || "Team";
+    const chip = (p) =>
+      el(
+        "span",
+        { class: `ype-rem-pick ${p.g.state}`, title: `${p.g.away.abbr} @ ${p.g.home.abbr}${p.g.state === "in" ? " (in progress)" : ""}` },
+        el("b", {}, p.abbr),
+        confidence ? el("span", {}, String(p.conf)) : null
+      );
+    Y.fill(
+      box,
+      el(
+        "div",
+        { class: "ype-rem-head" },
+        el("strong", {}, "Points still in play"),
+        el("span", { class: "ype-muted" }, `${left.length} game${left.length > 1 ? "s" : ""} left`)
+      ),
+      el(
+        "table",
+        { class: "ype-rem-table" },
+        el("thead", {}, el("tr", {}, el("th", {}, "Team"), el("th", {}, "Points"), el("th", {}, "Still in play"), el("th", { class: "num" }, "In play"), el("th", { class: "num" }, "Max"))),
+        el(
+          "tbody",
+          {},
+          rows.map((x) =>
+            el(
+              "tr",
+              { class: x.m.id === mine ? "me" : "" },
+              el("td", { class: "nm" }, name(x.m)),
+              el("td", { class: "num" }, String(x.won)),
+              el(
+                "td",
+                { class: "picks" },
+                x.live.map(chip),
+                x.unpicked
+                  ? el(
+                      "span",
+                      { class: "ype-rem-pick hidden", title: "No pick showing yet (not made, or hidden until kickoff). Counted at the largest unused value." },
+                      `${x.unpicked} not shown${confidence ? ` · up to ${x.hidden}` : ""}`
+                    )
+                  : null,
+                !x.live.length && !x.unpicked ? el("span", { class: "ype-muted" }, "none") : null
+              ),
+              el("td", { class: "num" }, String(x.inPlay + x.hidden)),
+              el("td", { class: "num max" }, String(x.max))
+            )
+          )
+        )
+      )
+    );
+  }
+
   // ---------------------------------------------------------------- main
   Y.enhanceGroupPicks = () => {
     const table = findTable();
@@ -226,6 +353,7 @@
     tintCells(members);
     badges(members, results, mine);
     bestMoveCard(members, results, mine);
+    remainingCard(table, members, results, confidence, mine);
 
     if (!$("#ype-group-tools")) {
       table.before(

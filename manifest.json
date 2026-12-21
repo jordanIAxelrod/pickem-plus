@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Pick'em Plus",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Ad-free, modern Yahoo Pick'em with spreads, live scores, points-lost ranks, win odds, what-ifs and Claude-powered picks.",
   "permissions": [
     "storage"

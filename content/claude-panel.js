@@ -194,8 +194,42 @@
     port.postMessage({ games, risk, confidence, bias, extra: $("#ype-extra").value.trim() });
   }
 
+  // Check Claude's answer against the form: every open game picked once, a
+  // real team for each, and (in confidence leagues) each allowed value used
+  // at most once. Returns problems as plain sentences, and marks bad
+  // confidence values so "Fill in these picks" leaves them for you to set.
+  function validate(result, rows, confidence) {
+    const open = rows.filter((r) => !r.locked);
+    const byGid = Object.fromEntries(open.map((r) => [r.gid, r]));
+    const problems = [];
+    const seenGame = new Set(), seenConf = new Map();
+    const allowed = confidence ? new Set(confidence.values) : null;
+    for (const p of result.picks) {
+      const r = byGid[p.game_id];
+      if (!r || seenGame.has(p.game_id) || (r.home.id !== p.pick_team_id && r.away.id !== p.pick_team_id)) {
+        p.skip = true;
+        continue;
+      }
+      seenGame.add(p.game_id);
+      if (!confidence) continue;
+      if (!allowed.has(p.confidence)) {
+        p.badConf = true;
+        problems.push(`${p.confidence} isn't an available confidence value.`);
+      } else if (seenConf.has(p.confidence)) {
+        p.badConf = true;
+        problems.push(`Confidence ${p.confidence} was used twice.`);
+      } else seenConf.set(p.confidence, p);
+    }
+    const skipped = result.picks.filter((p) => p.skip).length;
+    if (skipped) problems.push(`${skipped} pick${skipped > 1 ? "s" : ""} didn't match an open game and will be ignored.`);
+    const missing = open.filter((r) => !seenGame.has(r.gid));
+    if (missing.length) problems.push(`No pick for ${missing.map((r) => `${r.away.abbr || r.away.name} @ ${r.home.abbr || r.home.name}`).join(", ")}.`);
+    return problems;
+  }
+
   function showResults(result, sources, rows, confidence) {
     const byGid = Object.fromEntries(rows.map((r) => [r.gid, r]));
+    const problems = validate(result, rows, confidence);
     const picks = [...result.picks].sort((a, b) => b.confidence - a.confidence || b.win_probability - a.win_probability);
     const box = $("#ype-results");
     Y.fill(box,
@@ -226,6 +260,15 @@
           );
         })
       ),
+      problems.length
+        ? el(
+            "div",
+            { class: "ype-warn" },
+            el("strong", {}, "Check before saving"),
+            problems.map((t) => el("div", {}, t)),
+            confidence && result.picks.some((p) => p.badConf) ? el("div", {}, "Those confidence values won't be filled; set them yourself.") : null
+          )
+        : null,
       el("button", { class: "ype-primary", onclick: () => apply(result) }, "Fill in these picks"),
       el("p", { class: "ype-muted small" }, "Fills the form only. Review, then press Yahoo's Save button yourself."),
       sources?.length
@@ -248,11 +291,11 @@
     const manual = [];
     for (const p of result.picks) {
       const r = byGid[p.game_id];
-      if (!r || r.locked) continue;
+      if (!r || r.locked || p.skip) continue;
       const radio = [r.home.radio, r.away.radio].find((x) => x && x.value === p.pick_team_id);
       if (!radio) continue;
       setValue(radio, true);
-      if (p.confidence) {
+      if (p.confidence && !p.badConf) {
         const input = r.confSelect || r.confInput;
         if (input) {
           input.value = String(p.confidence);

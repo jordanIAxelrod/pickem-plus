@@ -1,4 +1,4 @@
-// Draws the extension icon (gradient tile + check mark) and writes PNGs.
+// Draws the extension icon (gradient tile, football, AI sparkle) and writes PNGs.
 // Usage: node scripts/make-icons.mjs
 import fs from "fs";
 import zlib from "zlib";
@@ -41,38 +41,56 @@ function png(size, rgba) {
   ]);
 }
 
-// Distance from point to segment.
-function segDist(px, py, ax, ay, bx, by) {
-  const dx = bx - ax, dy = by - ay;
-  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)));
-  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+// Color of one sample point (u, v in 0..1), or null when outside the tile.
+function shade(u, v, small) {
+  // Rounded-square tile with a diagonal orange -> purple gradient.
+  const r = 0.22;
+  const qx = Math.max(Math.abs(u - 0.5) - (0.5 - r), 0), qy = Math.max(Math.abs(v - 0.5) - (0.5 - r), 0);
+  if (Math.hypot(qx, qy) > r) return null;
+  const t = (u + v) / 2;
+  const bg = A.map((a, i) => a + (B[i] - a) * t);
+  const W = [255, 255, 255];
+
+  // AI sparkle: four-point star, top right.
+  const sx = Math.abs(u - 0.75), sy = Math.abs(v - 0.25), sr = small ? 0.2 : 0.15;
+  if (Math.sqrt(sx) + Math.sqrt(sy) < Math.sqrt(sr)) return W;
+
+  // Football: a lens tilted 35 degrees, centered lower left.
+  const a = (-35 * Math.PI) / 180, cx = 0.44, cy = 0.57;
+  const dx = u - cx, dy = v - cy;
+  const x = dx * Math.cos(a) + dy * Math.sin(a); // along the ball
+  const y = -dx * Math.sin(a) + dy * Math.cos(a); // across the ball
+  const R = 0.4136, d = 0.2036; // half-length 0.36, half-height 0.21
+  if (Math.hypot(x, y - d) < R && Math.hypot(x, y + d) < R) {
+    // Laces cut out of the ball, showing the tile color through.
+    if (small) return W; // at 16px laces blur, so the ball is solid
+    const lw = 0.022;
+    if (Math.abs(y) < lw && Math.abs(x) < 0.15) return bg;
+    for (const lx of [-0.1, -0.033, 0.033, 0.1]) if (Math.abs(x - lx) < lw && Math.abs(y) < 0.055) return bg;
+    // End stripes.
+    if (Math.abs(Math.abs(x) - 0.25) < 0.02) return bg;
+    return W;
+  }
+  return bg;
 }
 
 function draw(size) {
-  const SS = 4; // supersampling
+  const SS = 6; // supersampling
   const out = Buffer.alloc(size * size * 4);
-  const r = 0.22; // corner radius (fraction)
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
-      let acc = [0, 0, 0, 0];
+      let acc = [0, 0, 0], n = 0;
       for (let sy = 0; sy < SS; sy++) {
         for (let sx = 0; sx < SS; sx++) {
-          const u = (x + (sx + 0.5) / SS) / size, v = (y + (sy + 0.5) / SS) / size;
-          // rounded square
-          const qx = Math.max(Math.abs(u - 0.5) - (0.5 - r), 0), qy = Math.max(Math.abs(v - 0.5) - (0.5 - r), 0);
-          if (Math.hypot(qx, qy) > r) continue;
-          const t = (u + v) / 2;
-          let c = A.map((a, i) => a + (B[i] - a) * t);
-          // check mark
-          const d = Math.min(segDist(u, v, 0.27, 0.53, 0.43, 0.69), segDist(u, v, 0.43, 0.69, 0.74, 0.33));
-          if (d < 0.065) c = [255, 255, 255];
-          acc = [acc[0] + c[0], acc[1] + c[1], acc[2] + c[2], acc[3] + 255];
+          const c = shade((x + (sx + 0.5) / SS) / size, (y + (sy + 0.5) / SS) / size, size <= 16);
+          if (!c) continue;
+          acc = [acc[0] + c[0], acc[1] + c[1], acc[2] + c[2]];
+          n++;
         }
       }
-      const n = SS * SS, a = acc[3] / n;
       const i = (y * size + x) * 4;
-      const cov = acc[3] / 255 || 1;
-      out[i] = acc[0] / cov; out[i + 1] = acc[1] / cov; out[i + 2] = acc[2] / cov; out[i + 3] = a;
+      if (n) { out[i] = acc[0] / n; out[i + 1] = acc[1] / n; out[i + 2] = acc[2] / n; }
+      out[i + 3] = (255 * n) / (SS * SS);
     }
   }
   return png(size, out);

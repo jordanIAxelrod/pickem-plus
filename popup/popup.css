@@ -1,0 +1,11 @@
+body { width: 320px; margin: 0; padding: 16px; background: #0b0f17; color: #e6e9f2; font: 13px/1.4 Inter, system-ui, sans-serif; }
+h1 { font-size: 16px; margin: 0 0 12px; background: linear-gradient(135deg, #d97757, #7c5cff); -webkit-background-clip: text; color: transparent; }
+h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #8a93a8; margin: 0 0 8px; }
+section { background: #121826; border: 1px solid #232c42; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+.row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; cursor: pointer; }
+.row input { accent-color: #7c5cff; width: 16px; height: 16px; }
+.lbl { display: block; margin-bottom: 4px; color: #a8b0c4; }
+input[type=password] { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 8px; border: 1px solid #232c42; background: #182034; color: #e6e9f2; }
+.hint { color: #8a93a8; font-size: 11px; margin: 6px 0; }
+button { padding: 8px 14px; border: 0; border-radius: 8px; color: #fff; font-weight: 600; cursor: pointer; background: linear-gradient(135deg, #d97757, #7c5cff); }
+#status { margin-left: 8px; color: #86efac; }

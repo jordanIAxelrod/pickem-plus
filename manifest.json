@@ -1,0 +1,63 @@
+{
+  "manifest_version": 3,
+  "name": "Pick'em Plus for Yahoo",
+  "version": "1.0.0",
+  "description": "Ad-free, modern Yahoo Pick'em with spreads, live scores, points-lost ranks, win odds, what-ifs and Claude-powered picks.",
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://football.fantasysports.yahoo.com/*",
+    "https://site.api.espn.com/*",
+    "https://api.anthropic.com/*"
+  ],
+  "background": {
+    "service_worker": "dist/background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Pick'em Plus",
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://football.fantasysports.yahoo.com/pickem*"
+      ],
+      "css": [
+        "content/theme.css"
+      ],
+      "js": [
+        "content/adblock.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://football.fantasysports.yahoo.com/pickem*"
+      ],
+      "js": [
+        "content/common.js",
+        "content/scores.js",
+        "content/mypicks.js",
+        "content/winprob.js",
+        "content/grouppicks.js",
+        "content/claude-panel.js",
+        "content/main.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "homepage_url": "https://github.com/jordanIAxelrod/yahoo-pickem-plus"
+}

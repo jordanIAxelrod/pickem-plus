@@ -1,0 +1,443 @@
+/* ============================================================
+   Pick'em Plus: modern theme + ad removal for Yahoo Pick'em
+   Everything is scoped to html.ype-themed / html.ype-noads so the
+   popup toggles can switch it off.
+   ============================================================ */
+
+/* ---------------- Ad removal ---------------- */
+html.ype-noads [id^="ad_"],
+html.ype-noads .ysfbenji,
+html.ype-noads [class*="Tst-adlocation"],
+html.ype-noads [id^="google_ads"],
+html.ype-noads iframe[src*="doubleclick"],
+html.ype-noads [id^="sda-"],
+html.ype-noads #mobile-apps,
+html.ype-noads [data-ad-slot] {
+  display: none !important;
+}
+
+/* ---------------- Tokens ---------------- */
+html.ype-themed {
+  --ype-bg: #0b0f17;
+  --ype-surface: #121826;
+  --ype-surface-2: #182034;
+  --ype-border: #232c42;
+  --ype-text: #e6e9f2;
+  --ype-muted: #8a93a8;
+  --ype-accent: #7c5cff;
+  --ype-accent-2: #22d3ee;
+  --ype-win: #22c55e;
+  --ype-loss: #ef4444;
+  --ype-warn: #f59e0b;
+  --ype-radius: 14px;
+  --ype-font: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--ype-bg) !important;
+  color-scheme: dark;
+}
+html.ype-themed body {
+  background: var(--ype-bg) !important;
+  color: var(--ype-text) !important;
+  font-family: var(--ype-font) !important;
+  -webkit-font-smoothing: antialiased;
+}
+html.ype-themed a { color: var(--ype-accent-2) !important; text-decoration: none !important; }
+html.ype-themed a:hover { text-decoration: underline !important; }
+html.ype-themed h1, html.ype-themed h2, html.ype-themed h3,
+html.ype-themed h4, html.ype-themed h5 {
+  color: var(--ype-text) !important;
+  font-family: var(--ype-font) !important;
+  letter-spacing: -0.01em;
+}
+
+/* ---------------- Layout ---------------- */
+html.ype-themed #doc4 {
+  width: auto !important;
+  max-width: 1280px !important;
+  margin: 0 auto !important;
+  padding: 0 24px 48px !important;
+  background: transparent !important;
+}
+html.ype-themed #bd {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 24px;
+  background: transparent !important;
+}
+html.ype-themed #bd::after { display: none !important; }
+html.ype-themed #yui-main,
+html.ype-themed #yspmain,
+html.ype-themed #yspsub {
+  float: none !important;
+  width: auto !important;
+  margin: 0 !important;
+  background: transparent !important;
+}
+html.ype-themed #yspcontentfooter,
+html.ype-themed #ft { grid-column: 1 / -1; opacity: 0.55; background: transparent !important; }
+@media (max-width: 960px) {
+  html.ype-themed #bd { grid-template-columns: 1fr; }
+}
+
+/* Yahoo's site header: keep it, but quieter */
+html.ype-themed #hd,
+html.ype-themed #yspheader,
+html.ype-themed #yspnav { background: transparent !important; border: 0 !important; }
+
+/* ---------------- Cards ---------------- */
+html.ype-themed .mod,
+html.ype-themed #ysf-picks,
+html.ype-themed #ysf-page-header,
+html.ype-themed .tiebreakers {
+  background: var(--ype-surface) !important;
+  border: 1px solid var(--ype-border) !important;
+  border-radius: var(--ype-radius) !important;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 8px 24px rgba(0, 0, 0, 0.25);
+  margin: 0 0 20px !important;
+  padding: 16px 18px !important;
+  color: var(--ype-text) !important;
+}
+html.ype-themed .mod .hd,
+html.ype-themed .mod .bd,
+html.ype-themed .tiebreakers .hd,
+html.ype-themed .tiebreakers .bd { background: transparent !important; border: 0 !important; padding: 0 !important; }
+html.ype-themed .mod .hd h3, html.ype-themed .mod .hd h4 { font-size: 15px !important; margin: 0 0 10px !important; }
+html.ype-themed #ysf-page-header .team-header h1 { font-size: 26px !important; font-weight: 700 !important; margin: 0 0 10px !important; }
+
+/* Week selector -> pill row */
+html.ype-themed .ysf-tertiary-week { background: transparent !important; border: 0 !important; display: flex; align-items: center; gap: 10px; }
+html.ype-themed .ysf-tertiary-week h4 { color: var(--ype-muted) !important; font-size: 12px !important; text-transform: uppercase; margin: 0 !important; }
+html.ype-themed #ysf-tertiary-week { display: flex !important; flex-wrap: wrap; gap: 6px; margin: 0 !important; padding: 0 !important; }
+html.ype-themed #ysf-tertiary-week li { list-style: none !important; background: none !important; border: 0 !important; margin: 0 !important; padding: 0 !important; float: none !important; }
+html.ype-themed #ysf-tertiary-week li a {
+  display: grid !important; place-items: center; min-width: 32px; height: 32px; padding: 0 6px;
+  border-radius: 999px; background: var(--ype-surface-2) !important; color: var(--ype-muted) !important;
+  border: 1px solid var(--ype-border) !important; font-weight: 600; font-size: 13px;
+}
+html.ype-themed #ysf-tertiary-week li a span { background: none !important; padding: 0 !important; color: inherit !important; }
+html.ype-themed #ysf-tertiary-week li.selected a {
+  background: var(--ype-accent) !important; color: #fff !important; border-color: transparent !important;
+}
+
+/* Generic nav tabs (group / picks / standings) */
+html.ype-themed .navlist ul, html.ype-themed .ysf-secondary-nav ul { background: transparent !important; border: 0 !important; }
+html.ype-themed .navlist li a { border-radius: 8px; }
+
+/* ---------------- Tables ---------------- */
+html.ype-themed table { border-collapse: separate !important; border-spacing: 0 !important; background: transparent !important; color: var(--ype-text) !important; }
+html.ype-themed th, html.ype-themed thead td {
+  background: transparent !important; color: var(--ype-muted) !important; border: 0 !important;
+  border-bottom: 1px solid var(--ype-border) !important;
+  font-size: 11px !important; font-weight: 600 !important; text-transform: uppercase; letter-spacing: 0.06em;
+  padding: 10px 8px !important; background-image: none !important;
+}
+html.ype-themed th div, html.ype-themed th span { background: none !important; color: inherit !important; }
+html.ype-themed td {
+  background: transparent !important; color: var(--ype-text) !important; border: 0 !important;
+  border-bottom: 1px solid var(--ype-border) !important; padding: 12px 8px !important; vertical-align: middle !important;
+  font-size: 14px !important;
+}
+html.ype-themed tr:hover td { background: rgba(124, 92, 255, 0.06) !important; }
+html.ype-themed tr.odd td, html.ype-themed tr.even td, html.ype-themed .alt td { background-color: transparent !important; }
+html.ype-themed tfoot td { border-bottom: 0 !important; color: var(--ype-muted) !important; }
+html.ype-themed tfoot td.score { color: var(--ype-text) !important; font-size: 18px !important; font-weight: 700; }
+
+/* My Picks table */
+html.ype-themed #ysf-picks-table { width: 100% !important; }
+html.ype-themed #ysf-picks-table th.info,
+html.ype-themed #ysf-picks-table td.info { display: none !important; }
+html.ype-themed #ysf-picks-table td.favorite strong,
+html.ype-themed #ysf-picks-table td.underdog strong { font-weight: 600 !important; }
+html.ype-themed #ysf-picks-table td.favorite em,
+html.ype-themed #ysf-picks-table td.underdog em { color: var(--ype-muted) !important; font-style: normal; margin-right: 3px; }
+html.ype-themed #ysf-picks-table td.vs { color: var(--ype-muted) !important; text-align: center; font-size: 12px !important; }
+html.ype-themed #ysf-picks-table td.choice { text-align: center; }
+html.ype-themed #ysf-picks-table td.alert-cell { background: transparent !important; }
+html.ype-themed #ysf-picks-table input[type="radio"] { accent-color: var(--ype-accent); width: 18px; height: 18px; cursor: pointer; }
+html.ype-themed #ysf-picks-table td.l { font-size: 13px !important; color: var(--ype-muted) !important; }
+html.ype-themed #ysf-picks-table td.l a span { color: var(--ype-text) !important; margin-left: 6px; }
+html.ype-themed td.yspNflPickWin .result { color: var(--ype-win) !important; }
+html.ype-themed td.yspNflPickLoss .result { color: var(--ype-loss) !important; }
+html.ype-themed tr:has(td.yspNflPickWin) td:first-of-type,
+html.ype-themed tr:has(td.yspNflPickWin) td.favorite { box-shadow: inset 3px 0 0 var(--ype-win); }
+html.ype-themed tr:has(td.yspNflPickLoss) td.favorite { box-shadow: inset 3px 0 0 var(--ype-loss); }
+html.ype-themed #ysf-picks-table td.stat.score { font-weight: 700; text-align: center; }
+html.ype-themed select, html.ype-themed input[type="text"], html.ype-themed input[type="number"], html.ype-themed textarea {
+  background: var(--ype-surface-2) !important; color: var(--ype-text) !important;
+  border: 1px solid var(--ype-border) !important; border-radius: 8px !important; padding: 6px 8px !important;
+}
+
+/* Status / saved / tiebreaker tools */
+html.ype-themed #ysf-picks-tools { background: transparent !important; border: 0 !important; margin-bottom: 14px; }
+html.ype-themed #ysf-picks-tools ul { display: flex; gap: 12px; padding: 0 !important; margin: 0 !important; }
+html.ype-themed #ysf-picks-tools li {
+  list-style: none; background: var(--ype-surface-2) !important; border: 1px solid var(--ype-border) !important;
+  border-radius: 10px; padding: 8px 12px !important; float: none !important;
+}
+html.ype-themed #ysf-picks-tools h5 { font-size: 11px !important; color: var(--ype-muted) !important; text-transform: uppercase; margin: 0 0 2px !important; }
+html.ype-themed #ysf-picks-tools .complete { color: var(--ype-win) !important; }
+
+/* Buttons */
+html.ype-themed input[type="submit"], html.ype-themed button.ysf-cta, html.ype-themed .Btn, html.ype-themed a.ysf-cta {
+  background: var(--ype-accent) !important; color: #fff !important; border: 0 !important; border-radius: 10px !important;
+  padding: 10px 18px !important; font-weight: 600 !important; cursor: pointer; background-image: none !important; box-shadow: none !important;
+}
+
+/* ============================================================
+   Pick'em Plus components (always styled, even without theme)
+   ============================================================ */
+.ype-muted { color: var(--ype-muted, #6b7280) !important; }
+.ype-muted.small, .small.ype-muted { font-size: 12px; }
+
+/* Scoreboard strip */
+#ype-scores {
+  background: var(--ype-surface, #fff); border: 1px solid var(--ype-border, #e5e7eb);
+  border-radius: var(--ype-radius, 12px); padding: 14px 16px; margin: 0 0 20px;
+  font-family: var(--ype-font, system-ui, sans-serif); color: var(--ype-text, #111);
+}
+#ype-scores .ype-sc-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+#ype-scores .ype-sc-head h3 { margin: 0; font-size: 15px; font-weight: 700; }
+#ype-scores .ype-sc-head .ype-muted { margin-left: auto; font-size: 12px; }
+.ype-sc-row { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; }
+.ype-sc-card {
+  flex: 0 0 172px; background: var(--ype-surface-2, #f8fafc); border: 1px solid var(--ype-border, #e5e7eb);
+  border-radius: 12px; padding: 8px 10px; font-size: 13px;
+}
+.ype-sc-card.in { border-color: rgba(34, 197, 94, 0.55); box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.25); }
+.ype-sc-card.redzone { border-color: var(--ype-loss, #ef4444); }
+.ype-sc-status { font-size: 11px; color: var(--ype-muted, #6b7280); margin-bottom: 4px; display: flex; align-items: center; gap: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ype-sc-card.in .ype-sc-status { color: var(--ype-win, #16a34a); font-weight: 600; }
+.ype-sc-team { display: grid; grid-template-columns: 20px auto 10px 1fr auto; align-items: center; gap: 6px; padding: 2px 0; }
+.ype-sc-team img { width: 20px; height: 20px; object-fit: contain; }
+.ype-sc-team .abbr { font-weight: 600; }
+.ype-sc-team .poss { color: var(--ype-warn, #f59e0b); font-size: 9px; }
+.ype-sc-team .rec { font-size: 11px; color: var(--ype-muted, #6b7280); }
+.ype-sc-team .pts { font-weight: 700; font-variant-numeric: tabular-nums; }
+.ype-sc-team.dim { opacity: 0.5; }
+.ype-sc-team.lead .pts { color: var(--ype-text, #111); }
+.ype-sc-ou { font-size: 11px; color: var(--ype-muted, #6b7280); margin-top: 2px; }
+.ype-live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ype-win, #22c55e); display: inline-block; animation: ype-pulse 1.4s infinite; }
+@keyframes ype-pulse { 0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.6); } 70% { box-shadow: 0 0 0 7px rgba(34, 197, 94, 0); } 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); } }
+.ype-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; }
+.ype-badge.live { background: rgba(34, 197, 94, 0.15); color: var(--ype-win, #16a34a); }
+
+/* Spread column */
+th.ype-spread, td.ype-spread { text-align: center; white-space: nowrap; }
+.ype-line { display: flex; flex-direction: column; gap: 3px; align-items: center; }
+.ype-chip {
+  display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+  background: var(--ype-surface-2, #eef2ff); border: 1px solid var(--ype-border, #e5e7eb); font-variant-numeric: tabular-nums;
+}
+.ype-chip.fav { color: var(--ype-accent-2, #0891b2); }
+.ype-chip.dog { color: var(--ype-muted, #6b7280); }
+.ype-chip.upset { color: var(--ype-warn, #b45309); border-color: rgba(245, 158, 11, 0.4); margin-left: 6px; }
+.ype-ou { font-size: 11px; color: var(--ype-muted, #6b7280); margin-top: 3px; }
+.ype-live { display: flex; align-items: center; gap: 6px; color: var(--ype-win, #16a34a); font-weight: 600; font-size: 12px; margin-bottom: 3px; }
+tr.ype-row-winning td { background: rgba(34, 197, 94, 0.07) !important; }
+tr.ype-row-losing td { background: rgba(239, 68, 68, 0.07) !important; }
+tr.ype-filled td { background: rgba(124, 92, 255, 0.10) !important; transition: background 0.4s; }
+
+/* Points summary */
+#ype-summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 0 0 14px; font-family: var(--ype-font, system-ui, sans-serif); }
+.ype-stat { background: var(--ype-surface-2, #f8fafc); border: 1px solid var(--ype-border, #e5e7eb); border-radius: 12px; padding: 10px 12px; }
+.ype-stat .v { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.ype-stat .l { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ype-muted, #6b7280); }
+.ype-stat.lost .v { color: var(--ype-loss, #dc2626); }
+.ype-stat.won .v { color: var(--ype-win, #16a34a); }
+.ype-stat.live .v { color: var(--ype-warn, #d97706); }
+
+/* Group picks */
+#ype-group-tools { display: flex; align-items: center; gap: 6px; margin: 0 0 12px; font-family: var(--ype-font, system-ui, sans-serif); font-size: 13px; }
+.ype-seg {
+  font: inherit; font-weight: 600; padding: 6px 12px; border-radius: 999px; cursor: pointer;
+  background: var(--ype-surface-2, #f1f5f9); color: var(--ype-muted, #475569); border: 1px solid var(--ype-border, #e2e8f0);
+}
+.ype-seg.on { background: var(--ype-accent, #7c5cff); color: #fff; border-color: transparent; }
+th.ype-lost, td.ype-lost { text-align: center !important; white-space: nowrap; }
+td.ype-lost strong { color: var(--ype-loss, #dc2626); font-size: 15px; }
+.ype-rank { display: inline-block; min-width: 26px; margin-right: 6px; font-size: 11px; font-weight: 700; color: var(--ype-muted, #64748b); }
+.ype-at-risk { font-size: 11px; color: var(--ype-warn, #d97706); }
+.ype-group-table td.ype-cell-win { background: rgba(34, 197, 94, 0.12) !important; }
+.ype-group-table td.ype-cell-loss { background: rgba(239, 68, 68, 0.12) !important; opacity: 0.75; }
+.ype-group-table td.ype-cell-winning { box-shadow: inset 0 -2px 0 var(--ype-win, #22c55e); }
+.ype-group-table td.ype-cell-losing { box-shadow: inset 0 -2px 0 var(--ype-loss, #ef4444); }
+.ype-group-table { width: 100%; }
+html.ype-themed .ype-group-table td, html.ype-themed .ype-group-table th { padding: 8px 6px !important; text-align: center; }
+
+/* Claude button + panel */
+#ype-claude-fab {
+  position: fixed; right: 24px; bottom: 24px; z-index: 2147483000;
+  display: flex; align-items: center; gap: 8px; padding: 12px 18px; border: 0; border-radius: 999px; cursor: pointer;
+  font: 600 14px/1 var(--ype-font, system-ui, sans-serif); color: #fff;
+  background: linear-gradient(135deg, #d97757, #7c5cff); box-shadow: 0 10px 30px rgba(124, 92, 255, 0.45);
+  transition: transform 0.15s;
+}
+#ype-claude-fab:hover { transform: translateY(-2px); }
+#ype-claude-fab .spark { font-size: 16px; }
+#ype-claude {
+  position: fixed; top: 16px; right: 16px; bottom: 16px; width: 400px; max-width: calc(100vw - 32px); z-index: 2147483001;
+  display: none; flex-direction: column; gap: 12px; padding: 18px; overflow-y: auto;
+  background: #111726; color: #e6e9f2; border: 1px solid #262f47; border-radius: 18px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5); font: 14px/1.45 var(--ype-font, system-ui, sans-serif);
+}
+#ype-claude.open { display: flex; }
+#ype-claude header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+#ype-claude h3 { margin: 0 0 4px; font-size: 18px; color: #fff !important; }
+#ype-claude p { margin: 0; }
+#ype-claude .ype-muted { color: #8a93a8 !important; }
+#ype-claude .ype-x { background: none; border: 0; color: #8a93a8; font-size: 24px; cursor: pointer; line-height: 1; }
+#ype-claude .ype-risk > label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: #8a93a8; }
+.ype-risk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+.ype-risk-opt { position: relative; display: flex; flex-direction: column; padding: 10px 12px; border-radius: 12px; border: 1px solid #262f47; background: #182034; cursor: pointer; }
+.ype-risk-opt input { position: absolute; opacity: 0; }
+.ype-risk-opt .t { font-weight: 700; }
+.ype-risk-opt .h { font-size: 12px; color: #8a93a8; }
+.ype-risk-opt:has(input:checked) { border-color: #7c5cff; background: rgba(124, 92, 255, 0.15); }
+#ype-extra { width: 100%; box-sizing: border-box; resize: vertical; background: #182034; color: #e6e9f2; border: 1px solid #262f47; border-radius: 10px; padding: 8px 10px; font: inherit; }
+.ype-primary {
+  width: 100%; padding: 12px; border: 0; border-radius: 12px; cursor: pointer; font: 600 14px var(--ype-font, system-ui, sans-serif);
+  color: #fff; background: linear-gradient(135deg, #d97757, #7c5cff);
+}
+.ype-primary:disabled { opacity: 0.7; cursor: progress; }
+#ype-log:empty { display: none; }
+#ype-log { max-height: 160px; overflow-y: auto; background: #0b0f17; border-radius: 10px; padding: 8px 10px; font-size: 12px; }
+.ype-log-line { padding: 2px 0; color: #a8b0c4; }
+.ype-log-line.search { color: #67e8f9; }
+.ype-log-line.error { color: #fca5a5; white-space: pre-wrap; }
+.ype-log-line.ok { color: #86efac; }
+.ype-summary-text { background: #182034; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px !important; }
+.ype-picks { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.ype-pick { border: 1px solid #262f47; border-radius: 12px; padding: 10px 12px; background: #141b2c; }
+.ype-pick.upset { border-color: rgba(245, 158, 11, 0.45); }
+.ype-pick .top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ype-pick .conf { display: grid; place-items: center; min-width: 26px; height: 26px; border-radius: 8px; background: #7c5cff; color: #fff; font-weight: 800; font-size: 13px; }
+.ype-pick .prob { margin-left: auto; font-weight: 700; color: #86efac; font-variant-numeric: tabular-nums; }
+.ype-pick .why { font-size: 13px; color: #a8b0c4; margin-top: 4px; }
+.ype-sources { margin-top: 10px; font-size: 12px; }
+.ype-sources a { display: block; color: #67e8f9 !important; padding: 2px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ype-pulse { animation: ype-pulse-btn 1.2s 4; }
+@keyframes ype-pulse-btn { 50% { box-shadow: 0 0 0 6px rgba(124, 92, 255, 0.45); } }
+
+/* ---------------- Fixes after live testing ---------------- */
+html.ype-themed tr, html.ype-themed thead, html.ype-themed tbody, html.ype-themed tfoot {
+  background: transparent !important; background-image: none !important;
+}
+html.ype-themed #ysf-picks { overflow-x: auto; }
+html.ype-themed #ysf-picks-table { table-layout: auto !important; max-width: 100%; }
+html.ype-themed #ysf-picks-table td, html.ype-themed #ysf-picks-table th { padding: 10px 6px !important; }
+html.ype-themed #ysf-picks-table td.choice, html.ype-themed #ysf-picks-table th.favorite-win,
+html.ype-themed #ysf-picks-table th.underdog-win { width: 28px; }
+html.ype-themed #ysf-picks-table th.favorite-win div, html.ype-themed #ysf-picks-table th.underdog-win div { font-size: 0 !important; }
+html.ype-themed #yspsub td, html.ype-themed #yspsub th { padding: 7px 6px !important; font-size: 13px !important; }
+.ype-chip.fav { color: var(--ype-accent-2, #0891b2) !important; }
+.ype-chip.dog { color: var(--ype-muted, #6b7280) !important; }
+.ype-chip.upset { color: var(--ype-warn, #b45309) !important; }
+.ype-line .ype-chip, .ype-sc-team span, .ype-stat div, td.ype-lost * { font-family: var(--ype-font, system-ui, sans-serif) !important; }
+.ype-sc-team .rec { white-space: nowrap; }
+.ype-sc-team { grid-template-columns: 20px auto 10px 1fr auto !important; }
+#ype-claude, #ype-scores, #ype-summary, #ype-group-tools { text-align: left !important; }
+.ype-sc-team { display: flex !important; align-items: center; gap: 6px; }
+.ype-sc-team .rec { flex: 0 0 auto; }
+.ype-sc-team .pts { margin-left: auto; padding-left: 8px; }
+
+/* Points-lost badge next to each team name on Group Picks */
+.ype-lost-badge {
+  display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; vertical-align: middle;
+  font: 600 12px/1 var(--ype-font, system-ui, sans-serif) !important; white-space: nowrap;
+}
+.ype-lost-badge .ype-rank { min-width: 0; margin: 0; color: var(--ype-muted, #64748b) !important; }
+.ype-lost-badge .ype-rank:empty { display: none; }
+.ype-lost-badge .n {
+  padding: 3px 8px; border-radius: 999px; color: var(--ype-loss, #dc2626) !important;
+  background: rgba(239, 68, 68, 0.14) !important; border: 1px solid rgba(239, 68, 68, 0.35);
+}
+.ype-lost-badge .n.none { color: var(--ype-muted, #64748b) !important; background: transparent !important; border-color: var(--ype-border, #e2e8f0); }
+.ype-lost-badge .ype-at-risk { color: var(--ype-warn, #d97706) !important; }
+html.ype-themed .ype-group-table td:first-child { text-align: left !important; white-space: nowrap; }
+/* Week buttons and tabs on group pages */
+html.ype-themed #yspmain ul li a { border-radius: 8px; }
+
+/* Win chance badge */
+.ype-lost-badge .w {
+  padding: 3px 8px; border-radius: 999px; color: var(--ype-win, #16a34a) !important;
+  background: rgba(34, 197, 94, 0.14) !important; border: 1px solid rgba(34, 197, 94, 0.35); cursor: help;
+}
+.ype-lost-badge .w.out { color: var(--ype-muted, #64748b) !important; background: transparent !important; border-color: var(--ype-border, #e2e8f0); }
+tr.ype-me td { background: rgba(124, 92, 255, 0.10) !important; }
+.ype-group-table td.ype-cell-forced { outline: 1px dashed rgba(124, 92, 255, 0.6); outline-offset: -3px; }
+
+/* What-if scenario bar */
+#ype-whatif {
+  display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 14px; margin: 0 0 14px; padding: 14px 16px;
+  background: var(--ype-surface, #fff); border: 1px solid var(--ype-border, #e5e7eb); border-radius: var(--ype-radius, 12px);
+  font-family: var(--ype-font, system-ui, sans-serif); color: var(--ype-text, #111);
+}
+#ype-whatif.scenario { border-color: var(--ype-accent, #7c5cff); box-shadow: 0 0 0 1px var(--ype-accent, #7c5cff); }
+.ype-wi-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.ype-wi-head h3 { margin: 0; font-size: 15px; font-weight: 700; }
+.ype-wi-head .ype-muted { font-size: 12px; }
+.ype-wi-head .ype-seg { margin-left: auto; }
+.ype-wi-games { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+.ype-wi-game { flex: 0 0 150px; background: var(--ype-surface-2, #f8fafc); border: 1px solid var(--ype-border, #e5e7eb); border-radius: 12px; padding: 6px; }
+.ype-wi-game.in { border-color: rgba(34, 197, 94, 0.55); }
+.ype-wi-game .st { font-size: 11px; color: var(--ype-muted, #6b7280); padding: 0 4px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ype-wi-game.in .st { color: var(--ype-win, #16a34a); font-weight: 600; }
+.ype-wi-team {
+  display: flex; align-items: center; gap: 6px; width: 100%; margin: 2px 0; padding: 5px 6px; border-radius: 8px; cursor: pointer;
+  background: transparent; border: 1px solid transparent; color: inherit; font: 600 13px var(--ype-font, system-ui, sans-serif); text-align: left;
+}
+.ype-wi-team:hover { border-color: var(--ype-accent, #7c5cff); }
+.ype-wi-team img { width: 18px; height: 18px; object-fit: contain; }
+.ype-wi-team .sc { font-variant-numeric: tabular-nums; }
+.ype-wi-team .p { margin-left: auto; font-size: 11px; color: var(--ype-muted, #6b7280); font-variant-numeric: tabular-nums; }
+.ype-wi-team.on { background: var(--ype-accent, #7c5cff); color: #fff; }
+.ype-wi-team.on .p { color: rgba(255, 255, 255, 0.8); }
+.ype-wi-team.on .p::before { content: "✓ "; }
+.ype-wi-team.off { opacity: 0.4; text-decoration: line-through; }
+#ype-bestmove { border-left: 1px solid var(--ype-border, #e5e7eb); padding-left: 14px; font-size: 13px; }
+#ype-bestmove:empty { display: none; }
+#ype-bestmove .t { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ype-muted, #6b7280); }
+#ype-bestmove .big { font-size: 30px; font-weight: 800; color: var(--ype-win, #16a34a); line-height: 1.1; }
+#ype-bestmove .moves { margin-top: 10px; }
+#ype-bestmove .mv { margin-top: 4px; padding: 5px 8px; border-radius: 8px; background: rgba(124, 92, 255, 0.15); font-weight: 600; }
+@media (max-width: 900px) { #ype-whatif { grid-template-columns: 1fr; } #ype-bestmove { border-left: 0; padding-left: 0; } }
+
+/* Yahoo's bright table border on the editable picks page */
+html.ype-themed #ysf-picks-table, html.ype-themed .ype-table { border: 0 !important; outline: 0 !important; }
+html.ype-themed #ysf-picks-tools strong { color: var(--ype-text) !important; }
+
+/* Favorite-team bias controls */
+.ype-fav > label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: #8a93a8; }
+.ype-fav-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 6px; font-size: 13px; }
+.ype-fav-row select, .ype-fav-row input {
+  background: #182034 !important; color: #e6e9f2 !important; border: 1px solid #262f47 !important; border-radius: 8px !important;
+  padding: 6px 8px !important; font: inherit;
+}
+.ype-fav-row select { flex: 1 1 100%; }
+.ype-fav-row input { width: 64px; }
+.ype-chip.fan { color: #f9a8d4 !important; border-color: rgba(244, 114, 182, 0.45); margin-left: 6px; }
+
+/* ---------------- Yahoo's top bar ---------------- */
+html.ype-themed #ybar,
+html.ype-themed .ybar-light,
+html.ype-themed #ybar-inner-wrap,
+html.ype-themed #ybar-inner-wrap > div,
+html.ype-themed #ybar-l1-more-menu,
+html.ype-themed #ybar .nav-item-flyout {
+  background: var(--ype-bg) !important;
+  border-color: var(--ype-border) !important;
+  box-shadow: none !important;
+}
+html.ype-themed #ybar-inner-wrap { border-bottom: 1px solid var(--ype-border) !important; }
+html.ype-themed #ybar *:not(svg):not(path) { border-color: var(--ype-border) !important; }
+html.ype-themed #ybar button,
+html.ype-themed #ybar span,
+html.ype-themed #ybar li { color: var(--ype-text) !important; }
+html.ype-themed #ybar svg:not([fill]) path:not([fill]) { fill: currentColor; }
+html.ype-themed #ybar input[type="search"] {
+  background: var(--ype-surface-2) !important; color: var(--ype-text) !important;
+}
+html.ype-themed #ybar input[type="search"]::placeholder { color: var(--ype-muted) !important; }
+/* "yahoo!sports" logo: make it white so the dark lettering shows */
+html.ype-themed #ybar a[href="https://sports.yahoo.com/"] img,
+html.ype-themed #ybar a[href="https://sports.yahoo.com/"] svg { filter: brightness(0) invert(1); }
+html.ype-themed #ybar #ybar-l1-more-menu a { color: var(--ype-text) !important; }

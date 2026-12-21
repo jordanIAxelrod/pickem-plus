@@ -1,0 +1,18 @@
+{
+  "name": "yahoo-pickem-plus",
+  "version": "1.0.0",
+  "description": "Ad-free, modern Yahoo Pick'em with spreads, live scores, points-lost ranks, win odds, what-ifs and Claude-powered picks.",
+  "scripts": {
+    "build": "node build.mjs",
+    "icons": "node scripts/make-icons.mjs",
+    "package": "npm run build && sh scripts/package.sh"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  },
+  "private": true
+}

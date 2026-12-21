@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <h1>✦ Pick'em Plus</h1>
+  <section>
+    <label class="row"><span>Modern theme</span><input type="checkbox" id="theme"></label>
+    <label class="row"><span>Remove ads</span><input type="checkbox" id="hideAds"></label>
+    <label class="row"><span>Live scoreboard</span><input type="checkbox" id="liveScores"></label>
+    <label class="row"><span>Rank group picks by points lost</span><input type="checkbox" id="rankByLost"></label>
+  </section>
+  <section>
+    <h2>Claude picks</h2>
+    <label for="apiKey" class="lbl">Anthropic API key</label>
+    <input type="password" id="apiKey" placeholder="sk-ant-..." autocomplete="off">
+    <p class="hint">Stored only in this browser. Get a key at console.anthropic.com → API Keys. Each run uses Claude Opus 5.5 with web search and typically costs well under $1.</p>
+    <button id="save">Save</button>
+    <span id="status"></span>
+  </section>
+  <p class="hint">Reload the Yahoo page after changing settings.</p>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -280,6 +280,8 @@ html.ype-themed .ype-group-table td, html.ype-themed .ype-group-table th { paddi
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5); font: 14px/1.45 var(--ype-font, system-ui, sans-serif);
 }
 #ype-claude.open { display: flex; }
+#ype-claude > * { flex-shrink: 0; }
+#ype-claude textarea { min-height: 64px; }
 #ype-claude header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 #ype-claude h3 { margin: 0 0 4px; font-size: 18px; color: #fff !important; }
 #ype-claude p { margin: 0; }

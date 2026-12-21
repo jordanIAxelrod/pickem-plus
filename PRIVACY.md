@@ -1,4 +1,4 @@
-# Privacy Policy: Pick'em Plus for Yahoo
+# Privacy Policy: Pick'em Plus
 
 _Last updated: December 20, 2026_
 
@@ -22,4 +22,4 @@ It reads the Pick'em page you are viewing (games, your picks, and group members'
 - It does not sell or share data, use analytics, or track browsing on other sites. It only runs on football.fantasysports.yahoo.com/pickem pages.
 
 ## Contact
-Open an issue at https://github.com/jordanIAxelrod/yahoo-pickem-plus/issues
+Open an issue at https://github.com/jordanIAxelrod/pickem-plus/issues

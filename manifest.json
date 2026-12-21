@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Pick'em Plus for Yahoo",
+  "name": "Pick'em Plus",
   "version": "1.0.0",
   "description": "Ad-free, modern Yahoo Pick'em with spreads, live scores, points-lost ranks, win odds, what-ifs and Claude-powered picks.",
   "permissions": [
@@ -59,5 +59,5 @@
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
   },
-  "homepage_url": "https://github.com/jordanIAxelrod/yahoo-pickem-plus"
+  "homepage_url": "https://github.com/jordanIAxelrod/pickem-plus"
 }

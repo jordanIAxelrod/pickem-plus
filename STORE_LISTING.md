@@ -4,7 +4,9 @@ Copy these into the Chrome Web Store Developer Dashboard (https://chrome.google.
 
 ## Store listing
 
-**Name:** Pick'em Plus for Yahoo
+The name avoids "Yahoo" (a trademark); the description says it works with Yahoo Pick'em, which describes compatibility.
+
+**Name:** Pick'em Plus
 
 **Summary (132 characters max):**
 Ad-free, modern Yahoo Pick'em with spreads, live scores, points-lost ranks, win odds, what-ifs and Claude-powered picks.
@@ -12,7 +14,7 @@ Ad-free, modern Yahoo Pick'em with spreads, live scores, points-lost ranks, win 
 **Category:** Sports (or Productivity)
 
 **Description:**
-Make Yahoo Pro Football Pick'em better.
+An upgrade for Yahoo Pro Football Pick'em.
 
 • Modern dark design with ads removed
 • Live scoreboard with possession and down & distance
@@ -51,7 +53,7 @@ Not affiliated with Yahoo, ESPN or the NFL.
 - Website content: yes (reads the Pick'em page being viewed; open games are sent to Anthropic only when the user asks for picks).
 - Certify: not sold to third parties; not used for unrelated purposes; not used for creditworthiness or lending.
 
-**Privacy policy URL:** https://github.com/jordanIAxelrod/yahoo-pickem-plus/blob/main/PRIVACY.md
+**Privacy policy URL:** https://github.com/jordanIAxelrod/pickem-plus/blob/main/PRIVACY.md
 
 ## Upload
 1. `npm install && npm run package`

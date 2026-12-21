@@ -1,6 +1,6 @@
-# Pick'em Plus for Yahoo
+# Pick'em Plus
 
-A browser extension that makes Yahoo Pro Football Pick'em better: a modern ad-free design, live scores, spreads, points-lost rankings, win odds with what-if scenarios, and picks researched by Claude.
+A browser extension for Yahoo Pro Football Pick'em: a modern ad-free design, live scores, spreads, points-lost rankings, win odds with what-if scenarios, and picks researched by Claude.
 
 Works in Chrome, Opera, Edge, Brave and other Chromium browsers.
 
@@ -29,7 +29,7 @@ Works in Chrome, Opera, Edge, Brave and other Chromium browsers.
 
 ## Install
 
-**From a release:** download the latest `pickem-plus-vX.Y.Z.zip` from [Releases](https://github.com/jordanIAxelrod/yahoo-pickem-plus/releases), unzip it, then load the folder as below.
+**From a release:** download the latest `pickem-plus-vX.Y.Z.zip` from [Releases](https://github.com/jordanIAxelrod/pickem-plus/releases), unzip it, then load the folder as below.
 
 **From source:**
 ```bash

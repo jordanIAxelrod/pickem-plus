@@ -30,9 +30,9 @@ Claude picks need your own Anthropic API key, stored only in your browser. The e
 
 Not affiliated with Yahoo, ESPN or the NFL.
 
-**Screenshots:** 1280×800 or 640×400 PNG/JPEG, 1 to 5 of them. Suggested: My Picks with the Line column, Group Picks with the What-if bar and win chances, the Claude panel with results.
+**Screenshots:** store/1-my-picks.jpg, store/2-group-picks.jpg, store/3-claude-picks.jpg (1280×800, sample names).
 
-**Small promo tile (optional):** 440×280.
+**Small promo tile:** store/small-promo-tile.png (440×280). Edit store/promo-tile.html to change it.
 
 **Icon:** icons/icon128.png
 

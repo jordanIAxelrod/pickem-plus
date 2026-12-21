@@ -11,7 +11,7 @@ The name avoids "Yahoo" (a trademark); the description says it works with Yahoo 
 **Summary (132 characters max):**
 Ad-free, modern Yahoo Pick'em with spreads, live scores, points-lost ranks, win odds, what-ifs and Claude-powered picks.
 
-**Category:** Sports (or Productivity)
+**Category:** Lifestyle › Entertainment
 
 **Description:**
 An upgrade for Yahoo Pro Football Pick'em.

@@ -12,6 +12,8 @@ Works in Chrome, Opera, Edge, Brave and other Chromium browsers.
 
 **My Picks**
 - Line column with each team's spread and the over/under (closing lines for finished games).
+- Empty picks are prefilled from the spread: favorites, with the most confidence points on the biggest spreads. Picks you already made are kept, nothing is saved until you press Yahoo's Save, and you can turn it off in the popup.
+- Tied games count as lost for everyone.
 - Live score on each game in progress, with your pick tinted green or red by whether it's winning.
 - Summary of points lost, won, in play and still to play (confidence points included).
 

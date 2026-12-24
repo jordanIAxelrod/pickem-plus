@@ -18,6 +18,9 @@
   // Closing lines for finished games are only needed on the picks page.
   await Y.loadWeek({ fetchMissingOdds: Y.page.isMyPicks });
   if (!Y.week) refresh();
-  if (Y.page.isMyPicks) Y.mountClaude();
+  if (Y.page.isMyPicks) {
+    Y.prefillFromSpreads();
+    Y.mountClaude();
+  }
   Y.startPolling();
 })(window.YPE);

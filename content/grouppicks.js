@@ -91,6 +91,7 @@
           const live = g.state === "in";
           if (st === "win") td.classList.add(live ? "ype-cell-winning" : "ype-cell-win");
           if (st === "lose") td.classList.add(live ? "ype-cell-losing" : "ype-cell-loss");
+          if (st === "tie" && !live) td.classList.add("ype-cell-loss"); // final ties count as lost
         }
       }
     }

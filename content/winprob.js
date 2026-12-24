@@ -80,9 +80,9 @@
       let won = 0, lost = 0;
       for (const [gid, pk] of Object.entries(m.picks)) {
         const r = decided[gid];
-        if (!r || r === "tie") continue;
+        if (!r) continue;
         if (r === pk.side) won += pk.conf;
-        else lost += pk.conf;
+        else lost += pk.conf; // a tied game is a loss for both sides
       }
       return { won, lost };
     });

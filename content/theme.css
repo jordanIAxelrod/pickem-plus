@@ -461,3 +461,10 @@ html.ype-themed #ybar #ybar-l1-more-menu a { color: var(--ype-text) !important; 
 .ype-rem-pick.win { background: rgba(34, 197, 94, 0.18); border-color: rgba(34, 197, 94, 0.7); }
 .ype-rem-pick.lose { opacity: 0.45; text-decoration: line-through; }
 .ype-rem-pick.unknown { border-style: dashed; color: var(--ype-muted, #8a93a8) !important; }
+
+/* ---------------- Prefill from spreads ---------------- */
+#ype-prefill { display: flex; gap: 10px; align-items: center; margin: 0 0 12px; padding: 10px 14px; border: 1px solid #7c5cff; border-radius: 12px; background: #141a2a; color: #e6e9f2; font-size: 13px; }
+#ype-prefill .msg { flex: 1; line-height: 1.45; }
+#ype-prefill .warn { color: #fbbf24; }
+#ype-prefill button { flex: none; padding: 6px 12px; border: 1px solid #2a3450; border-radius: 999px; background: #182034; color: #e6e9f2; font: inherit; cursor: pointer; }
+#ype-prefill button:hover { border-color: #7c5cff; }

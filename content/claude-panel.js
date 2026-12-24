@@ -277,35 +277,12 @@
     );
   }
 
-  function setValue(input, checked) {
-    if (input.type === "radio") {
-      if (!input.checked) input.click();
-    }
-    input.dispatchEvent(new Event("change", { bubbles: true }));
-  }
-
   function apply(result) {
-    const rows = Y.parsePicksTable();
-    const byGid = Object.fromEntries(rows.map((r) => [r.gid, r]));
-    let n = 0;
-    const manual = [];
-    for (const p of result.picks) {
-      const r = byGid[p.game_id];
-      if (!r || r.locked || p.skip) continue;
-      const radio = [r.home.radio, r.away.radio].find((x) => x && x.value === p.pick_team_id);
-      if (!radio) continue;
-      setValue(radio, true);
-      if (p.confidence && !p.badConf) {
-        const input = r.confSelect || r.confInput;
-        if (input) {
-          input.value = String(p.confidence);
-          input.dispatchEvent(new Event("input", { bubbles: true }));
-          input.dispatchEvent(new Event("change", { bubbles: true }));
-        } else manual.push(`${radio === r.home.radio ? r.home.name : r.away.name}: ${p.confidence}`);
-      }
-      r.tr.classList.add("ype-filled");
-      n++;
-    }
+    const { filled: n, manual } = Y.fillPicks(
+      result.picks.filter((p) => !p.skip).map((p) => ({ gid: p.game_id, teamId: p.pick_team_id, conf: p.badConf ? null : p.confidence }))
+    );
+    // The spread prefill note no longer describes what's in the form.
+    $("#ype-prefill")?.remove();
     log(`Filled ${n} picks. Review them and press Save.`, "ok");
     if (manual.length) log(`Set these confidence points yourself:\n${manual.join("\n")}`, "error");
     const save = $$('input[type="submit"], button[type="submit"], .save-picks, #ysf-picks-save').find((b) => /save|submit/i.test(b.value || b.textContent));

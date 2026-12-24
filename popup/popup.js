@@ -1,4 +1,4 @@
-const TOGGLES = ["theme", "hideAds", "liveScores", "rankByLost"];
+const TOGGLES = ["theme", "hideAds", "liveScores", "rankByLost", "prefillSpread"];
 chrome.storage.local.get([...TOGGLES, "apiKey"], (s) => {
   for (const k of TOGGLES) {
     const box = document.getElementById(k);

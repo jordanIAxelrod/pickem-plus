@@ -51,7 +51,7 @@ window.YPE = window.YPE || {};
     const roots = [Y.$("#yspmain"), Y.$("#yspsub"), Y.$("#ysf-page-header")].filter(Boolean);
     for (const root of roots) {
       for (const n of root.querySelectorAll("*")) {
-        if (n.closest("#ype-scores, #ype-claude, #ype-summary, #ype-group-tools, #ype-whatif, .ype-lost-badge, .ype-line")) continue;
+        if (n.closest("#ype-scores, #ype-claude, #ype-summary, #ype-prefill, #ype-group-tools, #ype-whatif, .ype-lost-badge, .ype-line")) continue;
         if (/^(IMG|svg|path|INPUT|IFRAME)$/i.test(n.tagName)) continue;
         const cs = getComputedStyle(n);
         // Dark gray text (meant for Yahoo's white page) -> readable light text.
@@ -118,9 +118,9 @@ window.YPE = window.YPE || {};
       }
     });
 
-  Y.settings = { theme: true, hideAds: true, liveScores: true, rankByLost: true };
+  Y.settings = { theme: true, hideAds: true, liveScores: true, rankByLost: true, prefillSpread: true };
   Y.loadSettings = async () => {
-    const s = await chrome.storage.local.get(["theme", "hideAds", "liveScores", "rankByLost", "defaultRisk", "favTeam", "favMaxDog"]);
+    const s = await chrome.storage.local.get(["theme", "hideAds", "liveScores", "rankByLost", "prefillSpread", "defaultRisk", "favTeam", "favMaxDog"]);
     Object.assign(Y.settings, Object.fromEntries(Object.entries(s).filter(([, v]) => v !== undefined)));
     return Y.settings;
   };

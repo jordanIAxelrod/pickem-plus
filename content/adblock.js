@@ -2,7 +2,23 @@
 // then keep removing ad nodes that get injected later.
 (function () {
   const root = document.documentElement;
+  // Lets the browser animate from one Pick'em page to the next.
+  const moves = new CSSStyleSheet();
+  moves.replaceSync("@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }");
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, moves];
+
+  // Until Yahoo's styles load the browser shows a blank screen, white unless
+  // the page says it's dark.
+  const dark = document.createElement("meta");
+  dark.name = "color-scheme";
+  dark.content = "dark";
+  root.append(dark);
+
   chrome.storage.local.get(["hideAds", "theme"], (s) => {
+    const off = s.theme === false;
+    moves.disabled = off;
+    if (off) dark.remove();
+    root.classList.toggle("ype-light", off);
     root.classList.toggle("ype-noads", s.hideAds !== false);
     root.classList.toggle("ype-themed", s.theme !== false);
   });

@@ -16,6 +16,16 @@ html.ype-noads [data-ad-slot] {
   display: none !important;
 }
 
+/* Dark from the first paint, before any script has run (ype-light: theme off). */
+html:not(.ype-light) { background: #0b0f17 !important; color-scheme: dark; }
+html.ype-themed::view-transition { background: #0b0f17; }
+/* Yahoo fills the space below the page with a white layer. On a page that is
+   still loading that's nearly the whole window. */
+html:not(.ype-light) body::before,
+html:not(.ype-light) body::after { background: #0b0f17 !important; }
+/* A light frame inside a dark page gets a solid white backing without this. */
+html.ype-themed iframe { color-scheme: light; }
+
 /* ---------------- Tokens ---------------- */
 html.ype-themed {
   --ype-bg: #0b0f17;
@@ -41,7 +51,11 @@ html.ype-themed body {
   -webkit-font-smoothing: antialiased;
 }
 /* Nothing shows until the dark theme is in place (see early.js), for 3s at most. */
-html.ype-themed.ype-loading body { opacity: 0; animation: ype-reveal 1ms 3s forwards; }
+/* The top bar and tabs stay on screen so moving between tabs feels continuous. */
+html.ype-themed.ype-loading #yspmain > :not(#ysf-page-header),
+html.ype-themed.ype-loading #yspsub,
+html.ype-themed.ype-loading #yspcontentfooter,
+html.ype-themed.ype-loading #ft { opacity: 0; animation: ype-reveal 1ms 3s forwards; }
 @keyframes ype-reveal { to { opacity: 1; } }
 html.ype-themed a { color: var(--ype-accent-2) !important; text-decoration: none !important; }
 html.ype-themed a:hover { text-decoration: underline !important; }
@@ -121,11 +135,36 @@ html.ype-themed #ysf-tertiary-week li.selected a {
   background: var(--ype-accent) !important; color: #fff !important; border-color: transparent !important;
 }
 
+/* Colored here, not only by early.js, because the tabs show right away. */
+html.ype-themed .ysf-tertiary-nav li.selected a { background: var(--ype-accent) !important; color: #fff !important; }
+html.ype-themed .ysf-tertiary-nav li.selected a span { color: inherit !important; }
+html.ype-themed .ysf-tertiary-nav { background: transparent !important; }
+html.ype-themed .ysf-tertiary-nav li:not(.selected) a:hover { background: var(--ype-surface-2) !important; text-decoration: none !important; }
+html.ype-themed .ysf-tertiary-nav li:not(.selected) a:hover span { color: var(--ype-text) !important; }
+html.ype-themed #yspcontentfooter > div { border-color: var(--ype-border) !important; }
+html.ype-themed #ysf-gamenav-mypicksgroups li { background: var(--ype-surface-2) !important; }
+
+/* Moving between tabs: old content dims, the highlight slides, new content rises in. */
+@media (prefers-reduced-motion: no-preference) {
+  html.ype-themed .ysf-tertiary-nav:not(.ysf-tertiary-week) li.selected a { view-transition-name: ype-tab; }
+  html.ype-themed::view-transition-old(root),
+  html.ype-themed::view-transition-new(root) { animation-duration: 0.18s; }
+  html.ype-themed::view-transition-group(ype-tab) { animation-duration: 0.28s; animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1); }
+  html.ype-themed #yspmain > :not(#ysf-page-header) { transition: opacity 0.15s; }
+  html.ype-themed.ype-leaving #yspmain > :not(#ysf-page-header) { opacity: 0.4; }
+  html.ype-themed.ype-enter #yspmain > :not(#ysf-page-header),
+  html.ype-themed.ype-enter #yspsub,
+  html.ype-themed #ype-season,
+  html.ype-themed #ype-value { animation: ype-rise 0.28s cubic-bezier(0.2, 0, 0, 1); }
+  @keyframes ype-rise { from { opacity: 0; transform: translateY(8px); } }
+}
+
 /* Generic nav tabs (group / picks / standings) */
 html.ype-themed .navlist ul, html.ype-themed .ysf-secondary-nav ul { background: transparent !important; border: 0 !important; }
 html.ype-themed .navlist li a { border-radius: 8px; }
 
 /* ---------------- Tables ---------------- */
+html.ype-themed .data-table table, html.ype-themed .game-table table, html.ype-themed form.game-table-form { border-color: var(--ype-border) !important; }
 html.ype-themed table { border-collapse: separate !important; border-spacing: 0 !important; background: transparent !important; color: var(--ype-text) !important; }
 html.ype-themed th, html.ype-themed thead td {
   background: transparent !important; color: var(--ype-muted) !important; border: 0 !important;
@@ -437,6 +476,7 @@ html.ype-themed #ybar *:not(svg):not(path) { border-color: var(--ype-border) !im
 html.ype-themed #ybar button,
 html.ype-themed #ybar span,
 html.ype-themed #ybar li { color: var(--ype-text) !important; }
+html.ype-themed #ybar ._yb_wcdx44 { background: var(--ype-surface-2) !important; } /* profile initial */
 html.ype-themed #ybar svg:not([fill]) path:not([fill]) { fill: currentColor; }
 html.ype-themed #ybar input[type="search"] {
   background: var(--ype-surface-2) !important; color: var(--ype-text) !important;

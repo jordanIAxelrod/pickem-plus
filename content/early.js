@@ -21,6 +21,12 @@ window.YPE = window.YPE || {};
           const gray = Math.max(fr, fgc, fb) - Math.min(fr, fgc, fb) < 40;
           if (gray && flum < 0.45) n.style.setProperty("color", "var(--ype-muted)", "important");
         }
+        // Light outlines, such as the one around the message list.
+        for (const side of ["top", "right", "bottom", "left"]) {
+          const c = cs.getPropertyValue(`border-${side}-color`).match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/);
+          if (!c || !parseFloat(cs.getPropertyValue(`border-${side}-width`)) || (c[4] != null && c[4] < 0.3)) continue;
+          if ((0.299 * c[1] + 0.587 * c[2] + 0.114 * c[3]) / 255 > 0.55) n.style.setProperty(`border-${side}-color`, "var(--ype-border)", "important");
+        }
         const bg = cs.backgroundColor.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/);
         if (!bg) continue;
         const [r, g, b] = [bg[1], bg[2], bg[3]].map(Number);
@@ -42,8 +48,27 @@ window.YPE = window.YPE || {};
   // adblock.js holds the page on the dark background until it's ready, so
   // Yahoo's white boxes never show. main.js reveals it with the scoreboard in
   // place; don't wait long for that. theme.css has a last-resort limit.
-  Y.reveal = () => document.documentElement.classList.remove("ype-loading");
+  const root = document.documentElement;
+  Y.reveal = () => {
+    if (!root.classList.contains("ype-loading")) return;
+    root.classList.replace("ype-loading", "ype-enter");
+    setTimeout(() => root.classList.remove("ype-enter"), 400);
+  };
   setTimeout(Y.reveal, 1200);
+
+  // Dim the page as soon as another Pick'em page is clicked. It comes back if
+  // the click doesn't go anywhere (or on Back).
+  const stay = () => root.classList.remove("ype-leaving");
+  addEventListener("click", (e) => {
+    const a = e.target.closest?.("a[href]");
+    if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if ((a.target && a.target !== "_self") || a.origin !== location.origin || !a.pathname.startsWith("/pickem")) return;
+    if (a.pathname === location.pathname && a.search === location.search) return;
+    root.classList.add("ype-leaving");
+    setTimeout(stay, 3000);
+  });
+  addEventListener("pageshow", stay);
+
   chrome.storage.local.get(["theme"], (s) => {
     if (s.theme !== false) Y.darkenLeftovers();
   });

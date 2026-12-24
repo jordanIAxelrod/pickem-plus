@@ -2,6 +2,7 @@
 (async function (Y) {
   await Y.loadSettings();
   document.documentElement.classList.toggle("ype-themed", !!Y.settings.theme);
+  document.documentElement.classList.toggle("ype-light", !Y.settings.theme);
 
   const refresh = () => {
     try {

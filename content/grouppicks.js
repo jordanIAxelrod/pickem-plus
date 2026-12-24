@@ -63,7 +63,7 @@
         if (!p.abbr) continue;
         if (p.conf) anyConf = true;
         const g = Y.gamesByAbbr?.[p.abbr];
-        if (g) picks[g.id] = { side: g.home.abbr === p.abbr ? "home" : "away", conf: p.conf || 1, td, abbr: p.abbr };
+        if (g) picks[g.id] = { side: g.home.abbr === p.abbr ? "home" : "away", conf: p.conf || 1, noConf: !p.conf, td, abbr: p.abbr };
         else {
           const r = cellResult(td);
           if (r === "loss") fallbackLost += p.conf || 1;
@@ -72,6 +72,15 @@
       }
       return { tr, nameCell, id: memberHref(link)[1], picks, fallbackLost, fallbackWon, originalIndex: Number(tr.dataset.ypeIdx) };
     });
+    // Games that locked without a pick are points lost too.
+    // So are the numbers left over by picks saved without one.
+    const locked = Y.week.games.filter((g) => g.state !== "pre");
+    for (const m of members) {
+      const made = Object.values(m.picks);
+      if (anyConf) for (const p of made) if (p.noConf) p.conf = 0;
+      const wasted = locked.filter((g) => !m.picks[g.id] || (anyConf && m.picks[g.id].noConf)).length;
+      if (made.length) m.fallbackLost += Y.missedPoints(made.map((p) => p.conf), Y.week.games.length, wasted, anyConf);
+    }
     return { members, confidence: anyConf };
   }
 
@@ -114,7 +123,7 @@
       Y.fill(
         badge,
         el("span", { class: "ype-rank" }),
-        hasPicks ? el("span", { class: "n", title: "Points lost on incorrect picks" }, `${r.lost + m.fallbackLost} lost`) : el("span", { class: "n none" }, "no picks"),
+        hasPicks ? el("span", { class: "n", title: "Points lost on wrong and missed picks" }, `${r.lost + m.fallbackLost} lost`) : el("span", { class: "n none" }, "no picks"),
         el(
           "span",
           {

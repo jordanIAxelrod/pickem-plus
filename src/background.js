@@ -101,7 +101,7 @@ async function getWeek({ season, week, fetchMissingOdds = false }) {
   const data = await getJSON(url);
   const games = (data.events || []).map(normalizeEvent);
   await fillOdds(games, { fetchMissing: fetchMissingOdds });
-  return { games, week: week || data.week?.number || null, fetchedAt: Date.now() };
+  return { games, week: week || data.week?.number || null, seasonType: data.season?.type ?? null, fetchedAt: Date.now() };
 }
 
 async function getInjuries(eventIds) {
@@ -299,14 +299,92 @@ async function runClaudePicks(port, req) {
 
 // ---------------------------------------------------------------- messaging
 
-chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
+chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (msg?.type === "espn:week") {
     getWeek(msg)
       .then((d) => reply({ ok: true, ...d }))
       .catch((e) => reply({ ok: false, error: String(e) }));
     return true;
   }
+  if (msg?.type === "autopilot:report") {
+    onReport(msg).then(() => reply({ ok: true }));
+    return true;
+  }
+  if (msg?.type === "autopilot:done") {
+    closeTabs([sender.tab?.id]).then(() => reply({ ok: true }));
+    return true;
+  }
 });
+
+// ------------------------------------------------------------- Autopilot
+// Saving happens in content/autopilot.js, on Yahoo's own page. This part only
+// decides when: every 6 hours, when the browser starts, and 25 minutes before
+// each kickoff, by opening the picks page in a background tab and closing it.
+
+const LEAGUES = "autopilot:leagues"; // group -> { url, kicks, failed }
+const TABS = "autopilot:tabs"; // background tabs opened here
+const LEAD_MS = 25 * 60e3;
+const load = async (key, dflt) => (await chrome.storage.local.get(key))[key] ?? dflt;
+
+async function schedule(leagues) {
+  const all = Object.values(leagues);
+  chrome.action.setBadgeText({ text: all.some((l) => l.failed) ? "!" : "" });
+  if (!all.length) return chrome.alarms.clearAll();
+  if (!(await chrome.alarms.get("autopilot"))) await chrome.alarms.create("autopilot", { delayInMinutes: 360, periodInMinutes: 360 });
+  const now = Date.now();
+  const times = all.flatMap((l) => (l.kicks || []).map((k) => k - LEAD_MS)).filter((t) => t > now + 60e3);
+  if (all.some((l) => l.failed)) times.push(now + 30 * 60e3); // try again soon
+  if (times.length) await chrome.alarms.create("autopilot-kickoff", { when: Math.min(...times) });
+  else await chrome.alarms.clear("autopilot-kickoff");
+}
+
+async function onReport({ group, on, url, kicks, failed }) {
+  const leagues = await load(LEAGUES, {});
+  if (on) leagues[group] = { url, kicks, failed };
+  else delete leagues[group];
+  await chrome.storage.local.set({ [LEAGUES]: leagues });
+  await schedule(leagues);
+}
+
+async function runAutopilot() {
+  const leagues = await load(LEAGUES, {});
+  const tabs = await load(TABS, []);
+  for (const l of Object.values(leagues)) {
+    try {
+      const t = await chrome.tabs.create({ url: `https://football.fantasysports.yahoo.com${l.url}#ype-autopilot`, active: false });
+      tabs.push(t.id);
+    } catch {
+      // No browser window open; the next alarm or browser start tries again.
+    }
+  }
+  await chrome.storage.local.set({ [TABS]: tabs });
+  if (tabs.length) await chrome.alarms.create("autopilot-cleanup", { delayInMinutes: 3 });
+  await schedule(leagues);
+}
+
+// Close only tabs opened above, and never one you've switched to.
+async function closeTabs(ids) {
+  const mine = await load(TABS, []);
+  for (const id of ids.filter((x) => mine.includes(x))) {
+    try {
+      if (!(await chrome.tabs.get(id)).active) await chrome.tabs.remove(id);
+    } catch {}
+  }
+  await chrome.storage.local.set({ [TABS]: mine.filter((x) => !ids.includes(x)) });
+}
+
+chrome.alarms?.onAlarm.addListener(async (a) => {
+  if (a.name !== "autopilot-cleanup") return runAutopilot();
+  // Still open after 3 minutes: Yahoo probably asked to sign in.
+  const left = await load(TABS, []);
+  if (left.length) chrome.action.setBadgeText({ text: "!" });
+  await closeTabs(left);
+});
+chrome.runtime.onStartup?.addListener(async () => {
+  await chrome.storage.local.set({ [TABS]: [] }); // tab ids don't survive a restart
+  await runAutopilot();
+});
+chrome.runtime.onInstalled?.addListener(async () => schedule(await load(LEAGUES, {})));
 
 chrome.runtime.onConnect.addListener((port) => {
   if (port.name !== "claude-picks") return;

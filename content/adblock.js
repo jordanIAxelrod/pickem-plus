@@ -6,7 +6,7 @@
     root.classList.toggle("ype-noads", s.hideAds !== false);
     root.classList.toggle("ype-themed", s.theme !== false);
   });
-  root.classList.add("ype-noads", "ype-themed"); // optimistic default, corrected above
+  root.classList.add("ype-noads", "ype-themed", "ype-loading"); // optimistic default, corrected above
 
   const AD_SELECTOR = [
     '[id^="ad_"]', ".ysfbenji", '[id^="google_ads"]', 'iframe[src*="doubleclick"]',

@@ -1,6 +1,6 @@
 {
   "name": "pickem-plus",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Ad-free, modern Yahoo Pick'em with spreads, live scores, points-lost ranks, win odds, what-ifs and Claude-powered picks.",
   "scripts": {
     "build": "node build.mjs",

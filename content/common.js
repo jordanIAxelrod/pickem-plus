@@ -27,6 +27,16 @@ window.YPE = window.YPE || {};
     return Y.ESPN_ABBRS.has(v) ? v : null;
   };
 
+  // Points already gone on games that locked without a pick. In confidence
+  // leagues each one wastes an unused number: at least the smallest ones
+  // while other games are still open, all of them once none are.
+  Y.missedPoints = (usedConfs, gameCount, missed, confidence) => {
+    if (!missed || !confidence) return missed;
+    const used = new Set(usedConfs);
+    const unused = Array.from({ length: gameCount }, (_, i) => i + 1).filter((v) => !used.has(v));
+    return unused.slice(0, missed).reduce((t, v) => t + v, 0);
+  };
+
   Y.$ = (sel, root = document) => root.querySelector(sel);
   Y.$$ = (sel, root = document) => [...root.querySelectorAll(sel)];
   Y.el = (tag, attrs = {}, ...kids) => {
@@ -42,43 +52,6 @@ window.YPE = window.YPE || {};
   };
 
   Y.fill = (node, ...kids) => node.replaceChildren(...kids.flat().filter((k) => k != null && k !== false));
-
-  // Yahoo styles some parts of the page inline or with one-off classes
-  // (week buttons, your-row highlight, tabs). Find anything still painted a
-  // light color and recolor it to match the dark theme.
-  Y.darkenLeftovers = () => {
-    if (!document.documentElement.classList.contains("ype-themed")) return;
-    const roots = [Y.$("#yspmain"), Y.$("#yspsub"), Y.$("#ysf-page-header")].filter(Boolean);
-    for (const root of roots) {
-      for (const n of root.querySelectorAll("*")) {
-        if (n.closest("#ype-scores, #ype-claude, #ype-summary, #ype-prefill, #ype-group-tools, #ype-whatif, .ype-lost-badge, .ype-line")) continue;
-        if (/^(IMG|svg|path|INPUT|IFRAME)$/i.test(n.tagName)) continue;
-        const cs = getComputedStyle(n);
-        // Dark gray text (meant for Yahoo's white page) -> readable light text.
-        const fg = cs.color.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)/);
-        if (fg && [...n.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim())) {
-          const [fr, fgc, fb] = [fg[1], fg[2], fg[3]].map(Number);
-          const flum = (0.299 * fr + 0.587 * fgc + 0.114 * fb) / 255;
-          const gray = Math.max(fr, fgc, fb) - Math.min(fr, fgc, fb) < 40;
-          if (gray && flum < 0.45) n.style.setProperty("color", "var(--ype-muted)", "important");
-        }
-        const bg = cs.backgroundColor.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/);
-        if (!bg) continue;
-        const [r, g, b] = [bg[1], bg[2], bg[3]].map(Number);
-        const alpha = bg[4] == null ? 1 : Number(bg[4]);
-        if (alpha < 0.3) continue;
-        const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-        if (lum < 0.55) continue;
-        const selected = !!n.closest(".selected, .current, .active, .on, [aria-current], [aria-selected='true']");
-        const highlight = r > 200 && g > 180 && b < 170; // Yahoo's yellow "this is you" highlight
-        const color = selected ? "var(--ype-accent)" : highlight ? "rgba(124, 92, 255, 0.28)" : "var(--ype-surface-2)";
-        n.style.setProperty("background-color", color, "important");
-        n.style.setProperty("background-image", "none", "important");
-        n.style.setProperty("color", selected ? "#fff" : "var(--ype-text)", "important");
-        n.style.setProperty("border-color", "var(--ype-border)", "important");
-      }
-    }
-  };
 
   Y.page = (() => {
     const path = location.pathname;
@@ -105,6 +78,7 @@ window.YPE = window.YPE || {};
       groupId: m?.[1] || null,
       teamId: m?.[2] || null,
       isGroupPicks: /\/grouppicks/.test(path),
+      isPerformance: /\/weeklyperformance/.test(path),
       isMyPicks: !!Y.$("#ysf-picks-table"),
     };
   })();
@@ -143,9 +117,11 @@ window.YPE = window.YPE || {};
     document.dispatchEvent(new CustomEvent("ype:week", { detail: r }));
     return r;
   };
-  Y.gameForYahooGid = (gid) => {
+  // `games`: look in another week's games instead of this page's week.
+  Y.gameForYahooGid = (gid, games) => {
     const homeId = Number(String(gid).slice(-3));
     const abbr = Y.YAHOO_ID_TO_ESPN[homeId];
+    if (games) return games.find((g) => g.home.abbr === abbr) || null;
     return abbr && Y.gamesByAbbr ? Y.gamesByAbbr[abbr] : null;
   };
 

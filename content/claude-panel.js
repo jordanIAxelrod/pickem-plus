@@ -270,7 +270,7 @@
           )
         : null,
       el("button", { class: "ype-primary", onclick: () => apply(result) }, "Fill in these picks"),
-      el("p", { class: "ype-muted small" }, "Fills the form only. Review, then press Yahoo's Save button yourself."),
+      el("p", { class: "ype-muted small" }, "Fills the form only. Review, then press Yahoo's Save button yourself. Autopilot keeps these once you save them."),
       sources?.length
         ? el("details", { class: "ype-sources" }, el("summary", {}, `Sources (${sources.length})`), sources.map((s) => el("a", { href: s.url, target: "_blank", rel: "noopener" }, s.title || s.url)))
         : null

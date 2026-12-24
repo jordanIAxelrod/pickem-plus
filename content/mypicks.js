@@ -4,8 +4,9 @@
   const { el, $, $$ } = Y;
 
   // Read every matchup row of #ysf-picks-table into a plain object.
-  Y.parsePicksTable = () => {
-    const table = $("#ysf-picks-table");
+  // `root` can be a picks page for another week that was loaded separately.
+  Y.parsePicksTable = (root = document) => {
+    const table = $("#ysf-picks-table", root);
     if (!table) return [];
     // Confidence leagues show a "Confidence Points" column; find it by header text.
     const headCells = $$("thead tr:last-child > th, thead tr:last-child > td", table);
@@ -54,7 +55,7 @@
         } else if (statusCell?.classList.contains("yspNflPickWin") || /\bCorrect\b/.test(resultText)) result = "win";
         else if (statusCell?.classList.contains("yspNflPickLoss") || /Incorrect/.test(resultText)) result = "loss";
         else if (/Push/.test(resultText)) result = "loss";
-        const confCell = confIdx >= 0 ? $$(":scope > td", tr)[confIdx] : $("td.confidence, td.conf", tr);
+        const confCell = confIdx >= 0 ? $$(":scope > td", tr)[confIdx] : $("td.conf-score, td.confidence, td.conf", tr);
         const confInput = confCell?.querySelector("input:not([type=radio]), select");
         const confValue = confSelect
           ? Number(confSelect.value) || null
@@ -161,6 +162,10 @@
         else pending += weight(r);
       }
     }
+    // Games that locked with no pick at all.
+    const made = rows.filter((r) => r.pickedId || r.result);
+    const missed = made.length ? rows.filter((r) => !r.pickedId && !r.result && !r.confValue && (Y.gameForYahooGid(r.gid)?.state || "pre") !== "pre").length : 0;
+    lost += Y.missedPoints(made.map((r) => r.confValue), rows.length, missed, made.some((r) => r.confValue));
     let box = $("#ype-summary");
     if (!box) {
       box = el("div", { id: "ype-summary" });
@@ -185,6 +190,7 @@
   // Fill the form with picks [{ gid, teamId, conf }]. Never saves. Returns how
   // many were filled and which confidence values have to be set by hand.
   Y.fillPicks = (picks) => {
+    if (!Y.filling) Y.markEdited(picks.map((p) => p.gid));
     const byGid = Object.fromEntries(Y.parsePicksTable().map((r) => [r.gid, r]));
     const wanted = [];
     let filled = 0;
@@ -208,19 +214,22 @@
     return { filled, manual };
   };
 
+  // The safest pick for one game: the favorite by the line.
+  Y.spreadPick = (r, g) => {
+    const s = Y.fmtSpreadFor(g, r.home.abbr);
+    const line = s === "PK" ? 0 : s == null ? NaN : Number(s); // home team's line
+    // No line, or a pick'em: go with the team Yahoo lists as the favorite.
+    const team = line < 0 ? r.home : line > 0 ? r.away : r.favorite;
+    return { gid: r.gid, teamId: team.id, size: Math.abs(line) || 0, noLine: Number.isNaN(line) };
+  };
+
   // Favorites by the line, most confidence on the biggest spreads. Unless
   // `all`, games you already picked (and their confidence values) are kept.
   function spreadPicks(rows, all) {
     const open = rows.filter((r) => !r.locked && (Y.gameForYahooGid(r.gid)?.state ?? "pre") === "pre");
     const todo = open.filter((r) => all || !r.pickedId);
     const ranked = todo
-      .map((r) => {
-        const s = Y.fmtSpreadFor(Y.gameForYahooGid(r.gid), r.home.abbr);
-        const line = s === "PK" ? 0 : s == null ? NaN : Number(s); // home team's line
-        // No line, or a pick'em: go with the team Yahoo lists as the favorite.
-        const team = line < 0 ? r.home : line > 0 ? r.away : r.favorite;
-        return { gid: r.gid, teamId: team.id, size: Math.abs(line) || 0, noLine: Number.isNaN(line) };
-      })
+      .map((r) => Y.spreadPick(r, Y.gameForYahooGid(r.gid)))
       .sort((a, b) => b.size - a.size);
     const conf = Y.detectConfidence(rows);
     if (conf) {
@@ -236,45 +245,53 @@
   function fillFromSpreads(all) {
     const rows = Y.parsePicksTable();
     const picks = spreadPicks(rows, all);
-    if (picks.length) {
+    const ties = Y.tiebreakers(document, rows, Y.week.games).filter((t) => t.value != null && (all || !t.saved));
+    if (picks.length || ties.length) {
       const before = picks.map((p) => {
         const r = rows.find((x) => x.gid === p.gid);
         const input = r.confSelect || r.confInput;
         return { tr: r.tr, radios: [r.home.radio, r.away.radio].filter(Boolean).map((n) => [n, n.checked]), input, value: input?.value };
       });
       undo = () => {
+        Y.filling = true;
+        for (const t of ties) Y.setTiebreaker(t.input, t.saved);
         for (const b of before) {
           for (const [n, on] of b.radios) n.checked = on;
           b.radios.forEach(([n]) => fire(n, "change"));
           if (b.input) setConf(b.input, b.value);
           b.tr.classList.remove("ype-filled");
         }
+        Y.filling = false;
       };
     }
+    Y.filling = true; // so autopilot doesn't take these for your own edits
     const res = picks.length ? Y.fillPicks(picks) : { filled: 0, manual: [] };
-    prefillBar({ ...res, noLine: picks.filter((p) => p.noLine).length, conf: picks.some((p) => p.conf) });
+    for (const t of ties) Y.setTiebreaker(t.input, t.value);
+    Y.filling = false;
+    if (picks.length || ties.length) Y.rememberSafest?.(picks, ties);
+    prefillBar({ ...res, ties: ties.length, noLine: picks.filter((p) => p.noLine).length, conf: picks.some((p) => p.conf) });
     Y.enhanceMyPicks();
   }
 
-  function prefillBar({ filled, manual, noLine, conf }) {
+  function prefillBar({ filled, manual, noLine, conf, ties = 0 }) {
     let bar = $("#ype-prefill");
     if (!bar) {
       bar = el("div", { id: "ype-prefill" });
       ($("#ype-summary") || $("#ysf-picks-table")).before(bar);
     }
-    const n = `${filled} pick${filled === 1 ? "" : "s"}`;
+    const n = [filled && `${filled} pick${filled === 1 ? "" : "s"}`, ties && `${ties} tiebreaker answer${ties === 1 ? "" : "s"}`].filter(Boolean).join(" and ");
     Y.fill(
       bar,
       el(
         "div",
         { class: "msg" },
-        filled
-          ? [el("strong", {}, `Filled ${n} from the spread. Not saved yet. `), `Favorites${conf ? ", with the most points on the biggest spreads" : ""}. Review, then press Yahoo's Save.`]
+        n
+          ? [el("strong", {}, `Filled ${n} from the spread. Not saved yet. `), `${filled ? `Favorites${conf ? ", with the most points on the biggest spreads" : ""}. ` : ""}Review, then press Yahoo's Save.`]
           : "Your current picks were left as they are.",
         noLine ? el("div", { class: "ype-muted" }, `${noLine} without a line yet: used Yahoo's favorite.`) : null,
         manual.length ? el("div", { class: "warn" }, `Set these confidence points yourself: ${manual.join(", ")}`) : null
       ),
-      filled
+      n
         ? el("button", { type: "button", onclick: () => { undo?.(); undo = null; prefillBar({ filled: 0, manual: [] }); Y.enhanceMyPicks(); } }, "Undo")
         : null,
       el("button", { type: "button", title: "Replaces every open pick, including ones you already made", onclick: () => fillFromSpreads(true) }, "Use spreads for all games")

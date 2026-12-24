@@ -40,6 +40,9 @@ html.ype-themed body {
   font-family: var(--ype-font) !important;
   -webkit-font-smoothing: antialiased;
 }
+/* Nothing shows until the dark theme is in place (see early.js), for 3s at most. */
+html.ype-themed.ype-loading body { opacity: 0; animation: ype-reveal 1ms 3s forwards; }
+@keyframes ype-reveal { to { opacity: 1; } }
 html.ype-themed a { color: var(--ype-accent-2) !important; text-decoration: none !important; }
 html.ype-themed a:hover { text-decoration: underline !important; }
 html.ype-themed h1, html.ype-themed h2, html.ype-themed h3,
@@ -168,7 +171,7 @@ html.ype-themed select, html.ype-themed input[type="text"], html.ype-themed inpu
 
 /* Status / saved / tiebreaker tools */
 html.ype-themed #ysf-picks-tools { background: transparent !important; border: 0 !important; margin-bottom: 14px; }
-html.ype-themed #ysf-picks-tools ul { display: flex; gap: 12px; padding: 0 !important; margin: 0 !important; }
+html.ype-themed #ysf-picks-tools ul { display: flex; flex-wrap: wrap; gap: 12px; padding: 0 !important; margin: 0 !important; }
 html.ype-themed #ysf-picks-tools li {
   list-style: none; background: var(--ype-surface-2) !important; border: 1px solid var(--ype-border) !important;
   border-radius: 10px; padding: 8px 12px !important; float: none !important;
@@ -463,8 +466,48 @@ html.ype-themed #ybar #ybar-l1-more-menu a { color: var(--ype-text) !important; 
 .ype-rem-pick.unknown { border-style: dashed; color: var(--ype-muted, #8a93a8) !important; }
 
 /* ---------------- Prefill from spreads ---------------- */
-#ype-prefill { display: flex; gap: 10px; align-items: center; margin: 0 0 12px; padding: 10px 14px; border: 1px solid #7c5cff; border-radius: 12px; background: #141a2a; color: #e6e9f2; font-size: 13px; }
-#ype-prefill .msg { flex: 1; line-height: 1.45; }
-#ype-prefill .warn { color: #fbbf24; }
-#ype-prefill button { flex: none; padding: 6px 12px; border: 1px solid #2a3450; border-radius: 999px; background: #182034; color: #e6e9f2; font: inherit; cursor: pointer; }
-#ype-prefill button:hover { border-color: #7c5cff; }
+#ype-prefill, #ype-autopilot { display: flex; gap: 10px; align-items: center; margin: 0 0 12px; padding: 10px 14px; border: 1px solid #7c5cff; border-radius: 12px; background: #141a2a; color: #e6e9f2; font-size: 13px; }
+#ype-prefill .msg, #ype-autopilot .msg { flex: 1; line-height: 1.45; }
+#ype-prefill .warn, #ype-autopilot .warn { color: #fbbf24; }
+#ype-prefill button, #ype-autopilot button { flex: none; padding: 6px 12px; border: 1px solid #2a3450; border-radius: 999px; background: #182034; color: #e6e9f2; font: inherit; cursor: pointer; }
+#ype-autopilot button:disabled { opacity: 0.5; cursor: default; }
+#ype-prefill button:hover, #ype-autopilot button:hover { border-color: #7c5cff; }
+
+/* ---------------- Available confidence points ---------------- */
+html.ype-themed #ysf-picks-tools li.ysf-picks-confidence { float: none !important; flex: 1 1 260px; min-width: 0; box-sizing: border-box; }
+html.ype-themed #ysf-picks-tools li.ysf-picks-confidence ul#conPts { flex-wrap: wrap; gap: 6px; width: auto !important; margin-top: 6px !important; }
+html.ype-themed #ysf-picks-tools li.ysf-picks-confidence ul#conPts li {
+  float: none !important; flex: none; box-sizing: border-box; width: auto !important; min-width: 28px; margin: 0 !important; padding: 3px 6px !important;
+  border: 1px solid var(--ype-accent) !important; border-radius: 7px !important; background: var(--ype-surface-2) !important;
+  color: var(--ype-text) !important; font-size: 12px; line-height: 1.4; text-align: center;
+}
+html.ype-themed #ysf-picks-tools li.ysf-picks-confidence ul#conPts li.taken { border-color: var(--ype-border) !important; opacity: 0.4; text-decoration: line-through; }
+
+/* ---------------- Value picks and season report ---------------- */
+#ype-value, #ype-season { margin: 0 0 12px; padding: 12px 14px; border: 1px solid #2a3450; border-radius: 12px; background: #141a2a; color: #e6e9f2; font-size: 13px; line-height: 1.45; }
+#ype-season { margin-bottom: 18px; }
+#ype-value .head, #ype-season .head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin-bottom: 8px; }
+#ype-value .head strong, #ype-season .head strong { font-size: 15px; font-weight: 700; color: #e6e9f2; }
+#ype-value .row { display: flex; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid #2a3450; }
+#ype-value .txt { flex: 1; }
+#ype-value button { flex: none; padding: 6px 12px; border: 1px solid #7c5cff; border-radius: 999px; background: #182034; color: #e6e9f2; font: inherit; cursor: pointer; }
+#ype-value .ype-muted, #ype-season .ype-muted { color: #8a93a8; }
+#ype-value .small, #ype-season .small { font-size: 12px; margin-top: 6px; }
+#ype-season .warn { color: #fbbf24; }
+#ype-season .scroll { overflow-x: auto; }
+#ype-season table { width: 100%; margin: 0; border: 0 !important; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+#ype-season :is(th, td) { padding: 6px 8px !important; border: 0 !important; border-top: 1px solid #2a3450 !important; text-align: right !important; white-space: nowrap; color: #e6e9f2 !important; }
+#ype-season thead th { border-top: 0 !important; color: #8a93a8 !important; }
+#ype-season :is(thead, tbody) th:first-child { position: sticky; left: 0; background: #141a2a !important; text-align: left !important; }
+#ype-season tbody th { font-size: 13px !important; font-weight: 500 !important; text-transform: none !important; letter-spacing: 0 !important; }
+#ype-season .wk { padding: 6px 5px !important; text-align: center !important; }
+#ype-season tr.me :is(th:first-child, td:not(.wk)) { background: #241f48 !important; font-weight: 700 !important; }
+#ype-season tr.spread :is(th, td) { border-top: 2px solid #7c5cff !important; font-style: italic; }
+#ype-season details { margin-top: 10px; }
+#ype-season summary { cursor: pointer; color: #8a93a8; margin-bottom: 6px; }
+
+/* Yahoo's weekly performance table */
+.ype-hide { display: none !important; }
+html.ype-themed table.ype-perf { width: 100% !important; border: 0 !important; outline: 0 !important; }
+html.ype-themed .ype-perf-wrap { overflow-x: auto; border-color: transparent !important; }
+html.ype-themed .ype-week-win { background: rgba(63, 185, 80, 0.28) !important; color: #fff !important; }

@@ -13,7 +13,10 @@ Works in Chrome, Opera, Edge, Brave and other Chromium browsers.
 **My Picks**
 - Line column with each team's spread and the over/under (closing lines for finished games).
 - Empty picks are prefilled from the spread: favorites, with the most confidence points on the biggest spreads. Picks you already made are kept, nothing is saved until you press Yahoo's Save, and you can turn it off in the popup.
+- Tiebreakers are filled in too: the two game scores and the highest- and lowest-scoring teams, estimated from the spread and over/under.
+- Value picks: games where far more people picked a team than its real chance of winning, using Yahoo's pick percentages and the betting line.
 - Tied games count as lost for everyone.
+- Autopilot (off by default): saves spread picks and tiebreakers for this week and every later week, checks again every 6 hours and 25 minutes before each kickoff while your browser is open, and keeps picks you changed yourself.
 - Live score on each game in progress, with your pick tinted green or red by whether it's winning.
 - Summary of points lost, won, in play and still to play (confidence points included).
 
@@ -22,6 +25,10 @@ Works in Chrome, Opera, Edge, Brave and other Chromium browsers.
 - Win chance for every team: spreads become game probabilities (updated from the live score), and the rest of the week is simulated thousands of times. "Playing to win" assumes each team switches picks on games that haven't kicked off whenever that raises its own chance.
 - Your chance to win the week, and your best move if switching a pick would help.
 - What-if scenarios: click the winner of any game that isn't final, and points lost, ranks and win chances update.
+
+**Weekly Performance**
+- Season report: each member's points lost per week, correct picks, how often their most confident picks hit, and weeks won, next to a player who just picks every favorite.
+- Week winners highlighted, and weeks that haven't been played hidden.
 
 **Make my picks with Claude**
 - Choose a risk level (Safe, Balanced, Bold, YOLO) and, optionally, a favorite team to back up to a set point spread.
@@ -42,7 +49,7 @@ npm run build
 **Load it:** open `chrome://extensions` (Opera: `opera://extensions`, Edge: `edge://extensions`), turn on **Developer mode**, click **Load unpacked**, and choose the folder. Then click the extension icon to add your Anthropic API key if you want Claude picks.
 
 ## Development
-- `content/`: scripts that run on Yahoo Pick'em pages (theme, scoreboard, My Picks, Group Picks, win model, Claude panel).
+- `content/`: scripts that run on Yahoo Pick'em pages (theme, scoreboard, My Picks, tiebreakers, value picks, Autopilot, Group Picks, season report, win model, Claude panel).
 - `src/background.js`: service worker that fetches ESPN data and calls the Claude API; bundled to `dist/` by `npm run build`.
 - `popup/`: settings popup.
 - `npm run package` builds `release/pickem-plus-vX.Y.Z.zip` for the Chrome Web Store or a GitHub release.

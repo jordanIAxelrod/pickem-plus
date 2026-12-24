@@ -46,6 +46,7 @@
     const ids = new Set(links.map(member));
     return ids.size === 1 ? [...ids][0] : null;
   }
+  Y.findMe = findMe;
 
   // Compact totals for one finished week.
   function score({ members, favorites, confidence, byAbbr }, n) {

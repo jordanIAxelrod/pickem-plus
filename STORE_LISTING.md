@@ -34,7 +34,7 @@ Claude picks need your own Anthropic API key, stored only in your browser. Picks
 
 Not affiliated with Yahoo, ESPN or the NFL.
 
-**Screenshots:** store/1-my-picks.jpg, store/2-group-picks.jpg, store/3-claude-picks.jpg (1280×800, sample names).
+**Screenshots:** store/1-my-picks.jpg, store/2-group-picks.jpg, store/3-claude-picks.jpg, store/4-season-report.jpg (1280×800, sample names).
 
 **Small promo tile:** store/small-promo-tile.png (440×280). Edit store/promo-tile.html to change it.
 

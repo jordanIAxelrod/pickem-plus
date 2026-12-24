@@ -178,8 +178,12 @@ html.ype-themed td {
   border-bottom: 1px solid var(--ype-border) !important; padding: 12px 8px !important; vertical-align: middle !important;
   font-size: 14px !important;
 }
-html.ype-themed tr:hover td { background: rgba(124, 92, 255, 0.06) !important; }
-html.ype-themed tr.odd td, html.ype-themed tr.even td, html.ype-themed .alt td { background-color: transparent !important; }
+/* :where keeps these weak, so row highlights and pick colors win over them. */
+html.ype-themed :where(tr.odd, tr.even, .alt) td { background-color: transparent !important; }
+/* Shade every other row. By position, since Yahoo's odd/even labels are out of
+   order once rows are re-ranked. */
+html.ype-themed :where(.ype-group-table, .ype-perf, .data-table table, #ysf-picks-table) :where(tbody > tr:nth-child(even)) td { background-color: rgba(148, 163, 220, 0.075) !important; }
+html.ype-themed :where(tr:hover) td { background: rgba(124, 92, 255, 0.06) !important; }
 html.ype-themed tfoot td { border-bottom: 0 !important; color: var(--ype-muted) !important; }
 html.ype-themed tfoot td.score { color: var(--ype-text) !important; font-size: 18px !important; font-weight: 700; }
 
@@ -300,6 +304,8 @@ td.ype-lost strong { color: var(--ype-loss, #dc2626); font-size: 15px; }
 .ype-at-risk { font-size: 11px; color: var(--ype-warn, #d97706); }
 .ype-group-table td.ype-cell-win { background: rgba(34, 197, 94, 0.12) !important; }
 .ype-group-table td.ype-cell-loss { background: rgba(239, 68, 68, 0.12) !important; opacity: 0.75; }
+.ype-group-table tbody > tr:nth-child(even) > td.ype-cell-win { background: rgba(34, 197, 94, 0.21) !important; }
+.ype-group-table tbody > tr:nth-child(even) > td.ype-cell-loss { background: rgba(239, 68, 68, 0.21) !important; }
 .ype-group-table td.ype-cell-winning { box-shadow: inset 0 -2px 0 var(--ype-win, #22c55e); }
 .ype-group-table td.ype-cell-losing { box-shadow: inset 0 -2px 0 var(--ype-loss, #ef4444); }
 .ype-group-table { width: 100%; }
@@ -406,7 +412,7 @@ html.ype-themed #yspmain ul li a { border-radius: 8px; }
   background: rgba(34, 197, 94, 0.14) !important; border: 1px solid rgba(34, 197, 94, 0.35); cursor: help;
 }
 .ype-lost-badge .w.out { color: var(--ype-muted, #64748b) !important; background: transparent !important; border-color: var(--ype-border, #e2e8f0); }
-tr.ype-me td { background: rgba(124, 92, 255, 0.10) !important; }
+html.ype-themed :where(tr.ype-me) td { background: rgba(124, 92, 255, 0.24) !important; }
 .ype-group-table td.ype-cell-forced { outline: 1px dashed rgba(124, 92, 255, 0.6); outline-offset: -3px; }
 
 /* What-if scenario bar */
@@ -541,7 +547,8 @@ html.ype-themed #ysf-picks-tools li.ysf-picks-confidence ul#conPts li.taken { bo
 #ype-season :is(thead, tbody) th:first-child { position: sticky; left: 0; background: #141a2a !important; text-align: left !important; }
 #ype-season tbody th { font-size: 13px !important; font-weight: 500 !important; text-transform: none !important; letter-spacing: 0 !important; }
 #ype-season .wk { padding: 6px 5px !important; text-align: center !important; }
-#ype-season tr.me :is(th:first-child, td:not(.wk)) { background: #241f48 !important; font-weight: 700 !important; }
+#ype-season tbody tr:nth-child(even) :is(th, td) { background: #1e2437 !important; }
+#ype-season tr.me :is(th:first-child, td:not(.wk)) { background: #332a6b !important; font-weight: 700 !important; }
 #ype-season tr.spread :is(th, td) { border-top: 2px solid #7c5cff !important; font-style: italic; }
 #ype-season details { margin-top: 10px; }
 #ype-season summary { cursor: pointer; color: #8a93a8; margin-bottom: 6px; }

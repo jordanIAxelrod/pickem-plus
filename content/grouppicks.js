@@ -37,15 +37,8 @@
     return { abbr, conf: abbr && num ? Number(num[1] || num[2]) : null };
   }
 
-  // The "Your Picks: <team>" link in the page header tells us which row is you.
-  function myTeamId(table) {
-    for (const a of $$("a")) {
-      if (table.contains(a)) continue;
-      const m = memberHref(a);
-      if (m && /your picks/i.test(a.parentElement?.textContent || "")) return m[1];
-    }
-    return Y.page.teamId;
-  }
+  // Which row is yours: from the page's own links (see season.js).
+  const myTeamId = (table) => Y.findMe(document, table) || Y.page.teamId;
 
   function parse(table) {
     let anyConf = false;
